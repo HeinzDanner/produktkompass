@@ -5,7 +5,7 @@
 ProduktKompass ist eine webbasierte Informationsplattform für Produkte, Marken und
 Unternehmen. Sie soll Verbrauchern ermöglichen, Produktinformationen und
 Unternehmenszuordnungen anhand ihrer Quellen nachzuvollziehen und Alternativen zu
-entdecken – sachlich und ohne moralische oder politische Bewertung.
+entdecken – sachlich und ohne moralische oder politische  Bewertung.
 
 Das Capstone-Projekt startet offiziell am **26. November 2026** und baut auf bereits
 entwickelten Prototypfunktionen auf. Das Repository dokumentiert den laufenden
