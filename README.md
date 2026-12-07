@@ -97,6 +97,34 @@ laufen separat mit Node.js (getestet mit Version 24):
 node --test src\test\js\cart-search.test.js src\test\js\paged-picker.test.mjs
 ```
 
+### Continuous Integration und SonarQube Cloud
+
+Der Workflow `.github/workflows/build.yml` läuft bei jedem Push auf `main` und
+bei Pull Requests. Er baut das Projekt mit Java 21, führt `./mvnw -B verify` aus
+und erzeugt dabei mit JaCoCo den Coverage-Bericht
+`target/site/jacoco/jacoco.xml`. Anschließend analysiert das
+`sonar-maven-plugin` den Code samt Coverage in SonarQube Cloud. Organisation und
+Projekt-Key stehen in den Properties der `pom.xml`.
+
+Einmalige Einrichtung:
+
+1. In SonarQube Cloud unter *Administration → Analysis Method* die
+   *Automatic Analysis* deaktivieren; beide Verfahren dürfen nicht parallel laufen.
+2. In SonarQube Cloud ein Analyse-Token erzeugen und in GitHub unter
+   *Settings → Secrets and variables → Actions* als Repository-Secret
+   `SONAR_TOKEN` hinterlegen. Das Token gehört nie in Code, Commits oder Logs.
+
+Pull Requests aus Forks erhalten keine Secrets; für sie laufen nur Build und
+Tests, die Sonar-Analyse wird übersprungen.
+
+Den Coverage-Bericht lokal erzeugen:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+Der HTML-Bericht liegt danach unter `target\site\jacoco\index.html`.
+
 ## Weiterführende Dokumentation
 
 - [Login-Schutz und Rate-Limits](#login-schutz-und-rate-limits)
