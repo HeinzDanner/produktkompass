@@ -5,7 +5,7 @@
 ProduktKompass ist eine webbasierte Informationsplattform für Produkte, Marken und
 Unternehmen. Sie soll Verbrauchern ermöglichen, Produktinformationen und
 Unternehmenszuordnungen anhand ihrer Quellen nachzuvollziehen und Alternativen zu
-entdecken – sachlich und ohne moralische oder politische Bewertung.
+entdecken – sachlich und ohne moralische oder politische  Bewertung.
 
 Das Capstone-Projekt startet offiziell am **26. November 2026** und baut auf bereits
 entwickelten Prototypfunktionen auf. Das Repository dokumentiert den laufenden
@@ -90,6 +90,12 @@ Tests starten:
 ```
 
 Für macOS/Linux jeweils `./mvnw` statt `.\mvnw.cmd` verwenden.
+Die JavaScript-Tests für die Warenkorb-Tags und die Suchfelder im Adminbereich
+laufen separat mit Node.js (getestet mit Version 24):
+
+```powershell
+node --test src\test\js\cart-search.test.js src\test\js\paged-picker.test.mjs
+```
 
 ## Weiterführende Dokumentation
 

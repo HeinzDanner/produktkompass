@@ -127,6 +127,12 @@ class MasterDataPaginationTest {
         assertThat(model.get("brandPreviousUrl").toString()).contains("brandPage=0", "companyPage=1", "categoryQuery=000");
         assertThat(model.get("productNextUrl").toString()).contains("sourcePage=1", "brandPage=1");
         assertThat(model.get("dataQualityWarnings").toString()).contains("000 lookup 20").doesNotContain("000 lookup 00");
+        String html = result.getResponse().getContentAsString();
+        for (String key : List.of("brand", "category", "company", "source")) {
+            assertThat(html).contains("<label for=\"" + key + "Query\"",
+                    "id=\"" + key + "Query\"");
+            assertThat(html.split("id=\"" + key + "Query\"", -1)).hasSize(2);
+        }
         verifyNoFullLoads();
         mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).param("brandPage", "-1"))
                 .andExpect(status().isBadRequest());

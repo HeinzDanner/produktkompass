@@ -93,4 +93,14 @@ class MealieClientTest {
         assertThatThrownBy(disabled::foods).isInstanceOf(ResponseStatusException.class).hasMessageContaining("Token");
         assertThat(requests).isEmpty();
     }
+
+    @Test
+    void removesTrailingSlashesWithoutChangingRequestPath() {
+        responseBody = "{\"items\":[],\"total_pages\":1}";
+        var clientWithSlashes = new MealieClient(
+                "http://127.0.0.1:" + server.getAddress().getPort() + "////",
+                "test-only-token", new ObjectMapper());
+        assertThat(clientWithSlashes.foods()).isEmpty();
+        assertThat(requests).singleElement().asString().startsWith("GET /api/foods?");
+    }
 }

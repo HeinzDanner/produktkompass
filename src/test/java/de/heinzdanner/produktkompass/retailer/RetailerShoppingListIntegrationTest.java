@@ -83,6 +83,19 @@ class RetailerShoppingListIntegrationTest {
     }
 
     @Test
+    void retailerSelectionsHaveUniqueMatchingLabels() throws Exception {
+        Product second = products.saveAndFlush(new Product("Reis Test", null));
+        cart.change("max", second.getId(), CartService.Action.INCREMENT);
+        String html = mvc.perform(get("/cart/retailer-list").with(user("max")).param("catalogCode", "DEMO"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        for (Long id : java.util.List.of(source.getId(), second.getId())) {
+            assertThat(html).contains("<label for=\"selection-" + id + "\"",
+                    "<select id=\"selection-" + id + "\"");
+            assertThat(html.split("id=\"selection-" + id + "\"", -1)).hasSize(2);
+        }
+    }
+
+    @Test
     void suggestsFromSyntheticCatalogPersistsConfirmedChoiceAndKeepsOriginalCart() throws Exception {
         var previewResult = mvc.perform(get("/cart/retailer-list").with(user("max"))
                         .param("catalogCode", "DEMO"))

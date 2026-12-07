@@ -64,6 +64,8 @@ class PublicCatalogSearchIntegrationTest {
         assertThat(form).doesNotContain("name=\"page\"", "<select id=\"brandId\"", "name=\"preferred\"",
                 "data-lookup-url");
         assertThat(html).doesNotContain("class=\"product-search catalog-search\"");
+        assertThat(html).contains("<label for=\"guestCatalogCategory\">", "id=\"guestCatalogCategory\"")
+                .doesNotContain("id=\"catalogCategory\"");
         assertThat(html).doesNotContain("lookup-picker.js", "Suche ohne Anmeldung.", "Kategorien suchen");
 
         var next = mvc.perform(get("/products").param("query", "PublicCatalog")
@@ -93,7 +95,9 @@ class PublicCatalogSearchIntegrationTest {
         var signedIn = mvc.perform(get("/products").with(user("max")).param("query", "PublicCatalog"))
                 .andExpect(status().isOk()).andReturn();
         assertThat(signedIn.getResponse().getContentAsString())
-                .contains("class=\"product-search catalog-search\"").doesNotContain("data-guest-search");
+                .contains("class=\"product-search catalog-search\"", "<label for=\"catalogCategory\">",
+                        "id=\"catalogCategory\"")
+                .doesNotContain("data-guest-search", "id=\"guestCatalogCategory\"");
     }
 
     @Test

@@ -66,6 +66,24 @@ class ProductReportIntegrationTest {
     }
 
     @Test
+    void multipleReportsHaveUniqueStatusLabels() throws Exception {
+        for (String description : java.util.List.of("Erste Meldung", "Zweite Meldung")) {
+            mvc.perform(post(reportUrl).with(csrf()).param("description", description))
+                    .andExpect(status().is3xxRedirection());
+        }
+        String html = mvc.perform(get("/admin/reports").with(user("editor").roles("EDITOR")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var fixtureReports = reports.findAll().stream()
+                .filter(report -> report.getProduct().getId().equals(product.getId())).toList();
+        assertThat(fixtureReports).hasSize(2);
+        for (var report : fixtureReports) {
+            String id = "status-" + report.getId();
+            assertThat(html).contains("<label for=\"" + id + "\"", "<select id=\"" + id + "\"");
+            assertThat(html.split("id=\"" + id + "\"", -1)).hasSize(2);
+        }
+    }
+
+    @Test
     void anonymousSubmissionIsPrgAndNeverChangesProductOrCollectsReporterIdentity() throws Exception {
         long count = reports.count();
         entityManager.refresh(product);
