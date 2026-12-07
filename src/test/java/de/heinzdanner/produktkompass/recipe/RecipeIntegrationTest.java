@@ -62,6 +62,19 @@ class RecipeIntegrationTest {
     }
 
     @Test
+    void recipeFoodSelectionsHaveUniqueMatchingLabels() throws Exception {
+        Product second = products.saveAndFlush(new Product("Reis Test", null));
+        cart.change("max", second.getId(), CartService.Action.INCREMENT);
+        String html = mvc.perform(get("/cart/recipes").with(user("max")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        for (Long id : List.of(product.getId(), second.getId())) {
+            assertThat(html).contains("<label for=\"food-" + id + "\"",
+                    "<select id=\"food-" + id + "\" name=\"food_" + id + "\"");
+            assertThat(html.split("id=\"food-" + id + "\"", -1)).hasSize(2);
+        }
+    }
+
+    @Test
     void requiresLoginCsrfOwnerCartAndValidFood() throws Exception {
         mvc.perform(get("/cart/recipes")).andExpect(status().is3xxRedirection());
         mvc.perform(post("/cart/recipes").with(user("max"))

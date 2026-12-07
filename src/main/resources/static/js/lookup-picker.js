@@ -67,15 +67,22 @@
             }
         }
 
-        search.addEventListener("click", () => load(0, input.value.trim()));
+        function startLoad(targetPage, targetQuery) {
+            void load(targetPage, targetQuery).catch(error => {
+                console.error("Eintragssuche fehlgeschlagen.", error);
+                status.textContent = "Einträge konnten nicht geladen werden. Bitte die Seite neu laden.";
+            });
+        }
+
+        search.addEventListener("click", () => startLoad(0, input.value.trim()));
         input.addEventListener("keydown", event => {
             if (event.key === "Enter") {
                 event.preventDefault();
-                load(0, input.value.trim());
+                startLoad(0, input.value.trim());
             }
         });
-        previous.addEventListener("click", () => load(page - 1, query));
-        next.addEventListener("click", () => load(page + 1, query));
-        load(0, "");
+        previous.addEventListener("click", () => startLoad(page - 1, query));
+        next.addEventListener("click", () => startLoad(page + 1, query));
+        startLoad(0, "");
     });
 })();

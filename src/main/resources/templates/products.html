@@ -19,8 +19,8 @@
                        placeholder="Produktname oder Stichwort">
                 <button type="submit">Suchen</button>
             </div>
-            <label for="catalogCategory">Kategorie</label>
-            <select id="catalogCategory" name="categoryId" aria-label="Kategorien">
+            <label for="guestCatalogCategory">Kategorie</label>
+            <select id="guestCatalogCategory" name="categoryId" aria-label="Kategorien">
                 <option value="" th:selected="${selectedCategoryFilter == ''}">Alle Kategorien</option>
                 <option th:each="category : ${catalogCategories}" th:value="${category.id}"
                         th:text="${category.name}" th:selected="${category.id == selectedCategoryId}">Kategorie</option>

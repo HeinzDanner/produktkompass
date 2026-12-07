@@ -39,7 +39,9 @@
                         <form th:action="@{/admin/users/{id}/role(id=${user.id})}" method="post"
                               class="inline-form"
                               onsubmit="return confirm('Rolle dieses Benutzers wirklich ändern?');">
-                            <select name="role" th:disabled="${user.username == navUsername}">
+                            <label class="sr-only" th:for="${'role-' + user.id}"
+                                   th:text="${'Rolle für ' + user.username}">Rolle</label>
+                            <select name="role" th:id="${'role-' + user.id}" th:disabled="${user.username == navUsername}">
                                 <option th:each="role : ${roles}"
                                         th:value="${role}"
                                         th:text="${role}"

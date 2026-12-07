@@ -149,7 +149,7 @@ public class ProductService {
 
     private void initializeOffLabels(Product product) {
         if (product.getOpenFoodFactsData() != null) {
-            product.getOpenFoodFactsData().getCatalogLabels().size();
+            org.hibernate.Hibernate.initialize(product.getOpenFoodFactsData().getCatalogLabels());
         }
     }
 

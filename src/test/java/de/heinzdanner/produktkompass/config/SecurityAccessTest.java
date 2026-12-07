@@ -126,7 +126,18 @@ class SecurityAccessTest {
     @Test
     @WithMockUser(username = "admin", roles = "ADMIN")
     void userManagementIsReachableForAdmin() throws Exception {
-        mockMvc.perform(get("/admin/users")).andExpect(status().isOk());
+        var result = mockMvc.perform(get("/admin/users")).andExpect(status().isOk()).andReturn();
+        String html = result.getResponse().getContentAsString();
+        @SuppressWarnings("unchecked")
+        var users = (java.util.List<de.heinzdanner.produktkompass.user.AppUser>)
+                result.getModelAndView().getModel().get("users");
+        org.assertj.core.api.Assertions.assertThat(users).hasSizeGreaterThanOrEqualTo(2);
+        for (var account : users) {
+            String id = "role-" + account.getId();
+            org.assertj.core.api.Assertions.assertThat(html).contains("for=\"" + id + "\"",
+                    "id=\"" + id + "\"");
+            org.assertj.core.api.Assertions.assertThat(html.split("id=\"" + id + "\"", -1)).hasSize(2);
+        }
     }
 
     @Test

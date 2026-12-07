@@ -41,7 +41,11 @@ public class MealieClient {
 
     public MealieClient(@Value("${produktkompass.mealie.base-url:http://localhost:9925}") String baseUrl,
                         @Value("${produktkompass.mealie.token:}") String token, ObjectMapper mapper) {
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
+        int end = baseUrl.length();
+        while (end > 0 && baseUrl.charAt(end - 1) == '/') {
+            end--;
+        }
+        this.baseUrl = baseUrl.substring(0, end);
         this.token = token;
         this.mapper = mapper;
     }

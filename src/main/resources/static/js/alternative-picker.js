@@ -45,13 +45,20 @@
         }
     }
 
-    search.addEventListener("click", () => load(0, input.value.trim()));
+    function startLoad(targetPage, targetQuery) {
+        void load(targetPage, targetQuery).catch(error => {
+            console.error("Alternative Produktsuche fehlgeschlagen.", error);
+            status.textContent = "Alternativen konnten nicht geladen werden. Bitte die Seite neu laden.";
+        });
+    }
+
+    search.addEventListener("click", () => startLoad(0, input.value.trim()));
     input.addEventListener("keydown", event => {
         if (event.key === "Enter") {
             event.preventDefault();
-            if (!search.disabled) load(0, input.value.trim());
+            if (!search.disabled) startLoad(0, input.value.trim());
         }
     });
-    previous.addEventListener("click", () => load(page - 1, query));
-    next.addEventListener("click", () => load(page + 1, query));
+    previous.addEventListener("click", () => startLoad(page - 1, query));
+    next.addEventListener("click", () => startLoad(page + 1, query));
 })();

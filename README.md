@@ -90,6 +90,12 @@ Tests starten:
 ```
 
 Für macOS/Linux jeweils `./mvnw` statt `.\mvnw.cmd` verwenden.
+Der zusätzliche JavaScript-Test für das asynchrone Speichern der Warenkorb-Tags
+benötigt Node.js und wird separat ausgeführt:
+
+```powershell
+node --test src\test\js\cart-search.test.js
+```
 
 ## Weiterführende Dokumentation
 

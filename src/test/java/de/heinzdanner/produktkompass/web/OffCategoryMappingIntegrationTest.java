@@ -111,7 +111,9 @@ class OffCategoryMappingIntegrationTest {
                 .allSatisfy(entry -> assertThat(entry.categoryId()).isNull())
                 .extracting(entry -> entry.value()).doesNotContain("mappingfilter:00");
         assertThat(filtered.getResponse().getContentAsString())
-                .contains("unmappedOnly=true", "Nur nicht zugeordnet");
+                .contains("unmappedOnly=true", "Nur nicht zugeordnet",
+                        "<label for=\"mapping-0\"", "<select id=\"mapping-0\"",
+                        "<label for=\"mapping-1\"", "<select id=\"mapping-1\"");
 
         var second = mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
                         .param("query", "mappingfilter:").param("unmappedOnly", "true").param("page", "1"))

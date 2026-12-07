@@ -102,7 +102,22 @@
             ? 'Produkte mit diesem Tag werden aus den Suchergebnissen ausgeblendet.' : '';
         arrange();
         chip.querySelector('[data-tag-select]').focus();
-        savePreferences();
+        queuePreferenceSave();
+    }
+
+    function queuePreferenceSave() {
+        void savePreferences().catch(error => {
+            console.error('Tag-Auswahl konnte nicht gespeichert werden.', error);
+            notice.textContent = 'Tag-Auswahl konnte nicht gespeichert werden. Bitte die Seite neu laden.';
+        });
+    }
+
+    function runSearch(target) {
+        void search(target).catch(error => {
+            console.error('Produktsuche fehlgeschlagen.', error);
+            searchStatus.textContent = 'Suche fehlgeschlagen. Bitte die Seite neu laden.';
+            searchStatus.classList.add('field-error');
+        });
     }
 
     function savePreferences() {
@@ -140,8 +155,8 @@
             return;
         }
         sessionStorage.setItem(draftKey, queryInput.value);
-        savePreferences();
-        search();
+        queuePreferenceSave();
+        runSearch();
     });
     tagQuery.addEventListener('input', arrange);
     for (const chip of chips) {
@@ -188,26 +203,32 @@
         chips.forEach(chip => { chip.dataset.tagState = 'neutral'; });
         notice.textContent = 'Alle Tags sind wieder neutral.';
         arrange();
-        savePreferences();
+        queuePreferenceSave();
     });
     document.addEventListener('click', async event => {
         const link = event.target.closest('.cart-results nav a');
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         if (link) {
             event.preventDefault();
-            search(new URL(link.href));
+            runSearch(new URL(link.href));
             return;
         }
         const navigation = event.target.closest('a[href]');
         if (!navigation || navigation.target || navigation.hasAttribute('download')
             || new URL(navigation.href).origin !== location.origin || pendingWrites === 0) return;
         event.preventDefault();
-        let saved;
-        do {
+        async function waitForPreferences() {
             const writes = preferenceWrites;
-            saved = await writes;
-        } while (pendingWrites > 0);
-        if (saved) location.assign(navigation.href);
+            const saved = await writes;
+            return writes === preferenceWrites ? saved : waitForPreferences();
+        }
+        try {
+            const saved = await waitForPreferences();
+            if (saved) location.assign(navigation.href);
+        } catch (error) {
+            console.error('Tag-Auswahl konnte nicht gespeichert werden.', error);
+            notice.textContent = 'Tag-Auswahl konnte nicht gespeichert werden. Bitte die Seite neu laden.';
+        }
     });
     document.addEventListener('cart:changed', event => {
         if (guest) return;
