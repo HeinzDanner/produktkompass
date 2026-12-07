@@ -134,8 +134,11 @@ class SecurityAccessTest {
         org.assertj.core.api.Assertions.assertThat(users).hasSizeGreaterThanOrEqualTo(2);
         for (var account : users) {
             String id = "role-" + account.getId();
-            org.assertj.core.api.Assertions.assertThat(html).contains("for=\"" + id + "\"",
-                    "id=\"" + id + "\"");
+            String label = "<label for=\"" + id + "\">";
+            org.assertj.core.api.Assertions.assertThat(html).contains(label);
+            int start = html.indexOf(label);
+            org.assertj.core.api.Assertions.assertThat(html.substring(start, html.indexOf("</label>", start)))
+                    .contains("class=\"sr-only\"", "<select name=\"role\"", "id=\"" + id + "\"");
             org.assertj.core.api.Assertions.assertThat(html.split("id=\"" + id + "\"", -1)).hasSize(2);
         }
     }

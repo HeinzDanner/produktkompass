@@ -39,14 +39,15 @@
                         <form th:action="@{/admin/users/{id}/role(id=${user.id})}" method="post"
                               class="inline-form"
                               onsubmit="return confirm('Rolle dieses Benutzers wirklich ändern?');">
-                            <label class="sr-only" th:for="${'role-' + user.id}"
-                                   th:text="${'Rolle für ' + user.username}">Rolle</label>
-                            <select name="role" th:id="${'role-' + user.id}" th:disabled="${user.username == navUsername}">
-                                <option th:each="role : ${roles}"
-                                        th:value="${role}"
-                                        th:text="${role}"
-                                        th:selected="${role == user.role}">USER</option>
-                            </select>
+                            <label th:for="${'role-' + user.id}">
+                                <span class="sr-only" th:text="${'Rolle für ' + user.username}">Rolle</span>
+                                <select name="role" th:id="${'role-' + user.id}" th:disabled="${user.username == navUsername}">
+                                    <option th:each="role : ${roles}"
+                                            th:value="${role}"
+                                            th:text="${role}"
+                                            th:selected="${role == user.role}">USER</option>
+                                </select>
+                            </label>
                             <button type="submit" class="button secondary"
                                     th:disabled="${user.username == navUsername}">Rolle speichern</button>
                         </form>
