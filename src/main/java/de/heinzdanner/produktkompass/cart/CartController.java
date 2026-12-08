@@ -1,5 +1,7 @@
 package de.heinzdanner.produktkompass.cart;
 
+import de.heinzdanner.produktkompass.product.CategoryService;
+import de.heinzdanner.produktkompass.user.AppUserService;
 import org.springframework.stereotype.Controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
@@ -24,57 +26,75 @@ public class CartController {
     private final CartService service;
     private final CartSearchService search;
     private final CartSearchPreferences preferences;
+    private final AppUserService users;
+    private final CategoryService categories;
 
-    public CartController(CartService service, CartSearchService search, CartSearchPreferences preferences) {
+    public CartController(CartService service, CartSearchService search, CartSearchPreferences preferences,
+                          AppUserService users, CategoryService categories) {
         this.service = service;
         this.search = search;
         this.preferences = preferences;
+        this.users = users;
+        this.categories = categories;
     }
 
     @GetMapping
     public String cart(Principal principal, Model model,
                        @RequestParam(defaultValue = "") String query,
+                       @RequestParam(required = false) Long categoryId,
                        @RequestParam(defaultValue = "") List<String> preferred,
                        @RequestParam(defaultValue = "") List<String> excluded,
                        @RequestParam(defaultValue = "0") int page,
                        @RequestParam Map<String, String> parameters, HttpSession session) {
-        query = sessionQuery(query, parameters, session);
+        var criteria = sessionCriteria(query, categoryId, parameters, session);
         model.addAttribute("items", service.items(principal.getName()));
-        addSearchModel(principal.getName(), model, query, preferred, excluded, page, parameters, true);
+        model.addAttribute("catalogCategories", categories.getPublicCategories());
+        addSearchModel(principal.getName(), model, criteria, preferred, excluded, page, parameters, true);
         return "cart";
     }
 
     @GetMapping("/results")
     public String results(Principal principal, Model model,
                           @RequestParam(defaultValue = "") String query,
+                          @RequestParam(required = false) Long categoryId,
                           @RequestParam(defaultValue = "") List<String> preferred,
                           @RequestParam(defaultValue = "") List<String> excluded,
                           @RequestParam(defaultValue = "0") int page,
                           @RequestParam Map<String, String> parameters, HttpSession session) {
-        query = sessionQuery(query, parameters, session);
-        addSearchModel(principal.getName(), model, query, preferred, excluded, page, parameters, false);
+        var criteria = sessionCriteria(query, categoryId, parameters, session);
+        addSearchModel(principal.getName(), model, criteria, preferred, excluded, page, parameters, false);
         return "cart :: results";
     }
 
-    private String sessionQuery(String query, Map<String, String> parameters, HttpSession session) {
+    private record SearchCriteria(String query, Long categoryId) {}
+
+    private SearchCriteria sessionCriteria(String query, Long categoryId, Map<String, String> parameters,
+                                           HttpSession session) {
         if (parameters.containsKey("query")) {
             session.setAttribute("cartSearchQuery", query);
-            return query;
+            session.setAttribute("cartSearchCategory", categoryId);
+            return new SearchCriteria(query, categoryId);
         }
-        Object saved = session.getAttribute("cartSearchQuery");
-        return saved instanceof String text ? text : "";
+        Object savedQuery = session.getAttribute("cartSearchQuery");
+        Object savedCategory = session.getAttribute("cartSearchCategory");
+        return new SearchCriteria(savedQuery instanceof String text ? text : "",
+                savedCategory instanceof Long id ? id : null);
     }
 
-    private void addSearchModel(String username, Model model, String query, List<String> preferred,
+    private void addSearchModel(String username, Model model, SearchCriteria criteria, List<String> preferred,
                                 List<String> excluded, int page, Map<String, String> parameters,
                                 boolean includeTagOptions) {
         var selection = requestedSelection(username, preferred, excluded, parameters);
-        var result = search.search(username, query, selection.preferred(), selection.excluded(), page, includeTagOptions);
+        var result = search.search(username, criteria.query(), criteria.categoryId(), selection.preferred(),
+                selection.excluded(), page, includeTagOptions);
         model.addAttribute("productPage", result.page());
         model.addAttribute("searchTags", result.tags());
         model.addAttribute("preferred", result.preferred());
         model.addAttribute("excluded", result.excluded());
-        model.addAttribute("selectedQuery", query);
+        model.addAttribute("selectedQuery", criteria.query());
+        model.addAttribute("selectedCategoryId", criteria.categoryId());
+        model.addAttribute("favoriteProductIds", users.getFavoriteIdsForProducts(username,
+                result.page().getContent().stream().map(product -> product.id()).toList()));
     }
 
     private CartSearchPreferences.Selection requestedSelection(String username, List<String> preferred,
@@ -109,21 +129,24 @@ public class CartController {
 
     @PostMapping
     public String applyPreferences(Principal principal,
-            @RequestParam(defaultValue = "") String query, @RequestParam Map<String, String> parameters) {
+            @RequestParam(defaultValue = "") String query, @RequestParam(required = false) Long categoryId,
+            @RequestParam Map<String, String> parameters) {
         var selection = requestedSelection(principal.getName(), List.of(), List.of(), parameters);
         preferences.save(principal.getName(), selection.preferred(), selection.excluded());
-        return cartRedirect(query);
+        return cartRedirect(query, categoryId);
     }
 
     @PostMapping("/preferences/reset")
-    public String resetPreferences(Principal principal, @RequestParam(defaultValue = "") String query) {
+    public String resetPreferences(Principal principal, @RequestParam(defaultValue = "") String query,
+                                   @RequestParam(required = false) Long categoryId) {
         preferences.save(principal.getName(), List.of(), List.of());
-        return cartRedirect(query);
+        return cartRedirect(query, categoryId);
     }
 
-    private String cartRedirect(String query) {
-        return "redirect:" + UriComponentsBuilder.fromPath("/cart").queryParam("query", query)
-                .build().encode().toUriString();
+    private String cartRedirect(String query, Long categoryId) {
+        var target = UriComponentsBuilder.fromPath("/cart").queryParam("query", query);
+        if (categoryId != null) target.queryParam("categoryId", categoryId);
+        return "redirect:" + target.build().encode().toUriString();
     }
 
     @PostMapping("/preferences")

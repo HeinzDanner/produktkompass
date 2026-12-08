@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="cardHeader(product, favorite)" class="product-header">
+<div th:fragment="cardHeader(product)" class="product-header">
     <h3 th:text="${product.name}" th:title="${product.name}">Produktname</h3>
     <div class="card-brands"
          th:with="additionalBrands=${product.display.offBrandFallback.size() + (product.brand != null ? 1 : 0) - 1}">
@@ -12,7 +12,6 @@
            th:title="${'Alle Marken anzeigen: ' + (product.brand != null ? product.brand.name + ', ' : '') + #strings.listJoin(product.display.offBrandFallback, ', ')}"
            th:aria-label="${additionalBrands + ' weitere Marken auf der Detailseite anzeigen'}">+2</a>
     </div>
-    <span class="favorite-icon" th:if="${favorite}" aria-label="Als Favorit gespeichert">♥</span>
 </div>
 
 <th:block th:fragment="brand(product, linkBrand)">
@@ -46,7 +45,7 @@
 </div>
 
 <div th:fragment="cardDetails(product)" class="card-details-row">
-    <a class="button secondary" th:href="@{/products/{id}(id=${product.id})}">Details</a>
+    <a class="product-details-link" th:href="@{/products/{id}(id=${product.id})}">Details →</a>
     <div class="card-nutri-scores">
         <th:block th:if="${product.nutritionGrade != null and product.nutritionGrade.name() != 'UNKNOWN'}">
             <span th:replace="~{fragments/off-card :: nutriScore(${product.nutritionGrade.name()}, false)}"></span>

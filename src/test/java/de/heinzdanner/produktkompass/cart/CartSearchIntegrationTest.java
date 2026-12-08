@@ -35,6 +35,7 @@ class CartSearchIntegrationTest {
     @Autowired CartSearchPreferences preferences;
     @Autowired ProductRepository products;
     @Autowired BrandRepository brands;
+    @Autowired CategoryRepository categories;
     @Autowired OpenFoodFactsLabelRepository offLabels;
     @Autowired UserTagRepository tags;
     @Autowired AppUserRepository users;
@@ -130,6 +131,31 @@ class CartSearchIntegrationTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("cart-tag-query")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/cart-search.js")));
         mvc.perform(get("/cart").with(user("max")).param("page", "-1")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cartAndAsyncResultsRenderTheCurrentUsersFavoriteHearts() throws Exception {
+        var owner = users.findByUsername("max").orElseThrow();
+        owner.getFavoriteProducts().clear();
+        owner.addFavoriteProduct(own);
+        users.saveAndFlush(owner);
+        for (String endpoint : List.of("/cart", "/cart/results")) {
+            String html = mvc.perform(get(endpoint).with(user("max")).param("query", "CartSearch"))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("favoriteProductIds", Set.of(own.getId())))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(html).contains("action=\"/favorites/remove/" + own.getId() + "\"", "aria-pressed=\"true\"",
+                            "action=\"/favorites/add/" + neutral.getId() + "\"", ">Details →</a>");
+            if (endpoint.equals("/cart")) {
+                assertThat(html.indexOf("class=\"tag-search-submit\""))
+                        .isGreaterThan(html.indexOf("data-tag-zone=\"excluded\""));
+                assertThat(html).doesNotContain("Deine Tag-Auswahl wird automatisch gespeichert.",
+                        "class=\"tag-zone-description\"");
+            }
+        }
+        mvc.perform(get("/cart/results").with(user("admin")).param("query", "CartSearch"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("favoriteProductIds", Set.of()));
     }
 
     @Test
@@ -315,6 +341,46 @@ class CartSearchIntegrationTest {
                 .andExpect(model().attribute("selectedQuery", ""));
         mvc.perform(get("/cart").with(user("max")).session(new org.springframework.mock.web.MockHttpSession()))
                 .andExpect(model().attribute("selectedQuery", ""));
+    }
+
+    @Test
+    void categoryFilterNarrowsCartSearchAndSurvivesSessionAndNonJavaScriptForms() throws Exception {
+        var category = categories.save(new Category("CartSearch category", null));
+        own.addCategory(category);
+        em.flush();
+        assertThat(search.search("max", "CartSearch", category.getId(), List.of(), List.of(), 0, false)
+                .page().getContent()).extracting("id").containsExactly(own.getId());
+        var session = new org.springframework.mock.web.MockHttpSession();
+        mvc.perform(get("/cart/results").with(user("max")).session(session)
+                        .param("query", "CartSearch").param("categoryId", category.getId().toString()))
+                .andExpect(status().isOk()).andExpect(model().attribute("selectedCategoryId", category.getId()));
+        String html = mvc.perform(get("/cart").with(user("max")).session(session))
+                .andExpect(status().isOk()).andExpect(model().attribute("selectedCategoryId", category.getId()))
+                .andReturn().getResponse().getContentAsString().replaceAll("\\s+", " ");
+        assertThat(html).contains("id=\"cartCategory\"", "value=\"" + category.getId() + "\" selected=\"selected\"",
+                "class=\"link-button\" data-tags-reset", ">Suche zurücksetzen</a>",
+                "name=\"categoryId\" value=\"" + category.getId() + "\"");
+        mvc.perform(get("/cart").with(user("max")).session(session).param("query", ""))
+                .andExpect(model().attribute("selectedCategoryId", org.hamcrest.Matchers.nullValue()));
+        mvc.perform(post("/cart/preferences/reset").with(user("max")).with(csrf())
+                        .param("query", "Bio").param("categoryId", category.getId().toString()))
+                .andExpect(redirectedUrl("/cart?query=Bio&categoryId=" + category.getId()));
+        mvc.perform(get("/cart").with(user("max")).param("categoryId", "abc"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void tagChipsShowCompactMinusPlusCapsuleAndOffSourceBadge() throws Exception {
+        String html = mvc.perform(get("/cart").with(user("max")).param("query", "CartSearch"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String chip = html.substring(html.indexOf("data-tag-key=\"off:en:halal\""));
+        chip = chip.substring(0, chip.indexOf("</div>"));
+        assertThat(chip).contains("class=\"source-badge\"", ">OFF</abbr>", "title=\"Datenquelle: Open Food Facts\"")
+                .doesNotContain("<small>OFF</small>");
+        assertThat(chip.indexOf("data-tag-toggle=\"excluded\"")).isLessThan(chip.indexOf("data-tag-toggle=\"preferred\""));
+        String bio = html.substring(html.indexOf("data-tag-key=\"label:BIO\""));
+        bio = bio.substring(0, bio.indexOf("</div>"));
+        assertThat(bio).contains("<small>Produkt</small>", ">OFF</abbr>");
     }
 
     @Test

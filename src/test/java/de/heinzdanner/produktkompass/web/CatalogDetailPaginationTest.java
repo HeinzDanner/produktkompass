@@ -116,6 +116,21 @@ class CatalogDetailPaginationTest {
     }
 
     @Test
+    void brandAndCompanyCardsUseTheCurrentUsersFavoriteStatus() throws Exception {
+        var favorite = products.saveAndFlush(new Product("Catalog heart product", "Test", brand));
+        favorite.setCompany(company);
+        var owner = users.findByUsername("max").orElseThrow();
+        owner.addFavoriteProduct(favorite);
+        users.saveAndFlush(owner);
+        for (String endpoint : new String[]{"/brands/" + brand.getId(), "/companies/" + company.getId()}) {
+            String html = mvc.perform(get(endpoint).with(user("max")))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(html).contains("action=\"/favorites/remove/" + favorite.getId() + "\"",
+                    "aria-pressed=\"true\"", "class=\"product-details-link\"");
+        }
+    }
+
+    @Test
     void brandTagsRemainOwnerScopedWithoutLoadingAllTagAssignments() throws Exception {
         var owner = users.findByUsername("max").orElseThrow();
         UserTag ownTag = new UserTag("Own catalog tag", owner);

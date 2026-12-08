@@ -209,13 +209,13 @@ class OpenFoodFactsProvenanceIntegrationTest {
         String html = mvc.perform(get("/products").param("query", "OFF community display"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String footer = html.substring(html.indexOf("class=\"card-details-row\""), html.indexOf("<div class=\"actions\""));
-        assertThat(footer).contains(">Details</a>", "class=\"card-nutri-scores\"",
+        assertThat(footer).contains(">Details →</a>", "class=\"card-nutri-scores\"",
                 "class=\"nutri-score-step active\" data-grade=\"A\"",
                 "class=\"nutri-score-step active\" data-grade=\"C\"",
                 "Nutri-Score: A – Sehr gute Nährwertqualität · Quelle: App-Katalog",
                 "Nutri-Score: C – Mittlere Nährwertqualität · Quelle: Open Food Facts",
                 "tabindex=\"0\"", "class=\"nutri-score-tooltip\"", "class=\"nutri-score-source\"");
-        assertThat(footer.indexOf(">Details</a>")).isLessThan(footer.indexOf("class=\"card-nutri-scores\""));
+        assertThat(footer.indexOf(">Details →</a>")).isLessThan(footer.indexOf("class=\"card-nutri-scores\""));
 
         product.setNutritionGrade(NutritionGrade.C);
         products.saveAndFlush(product);

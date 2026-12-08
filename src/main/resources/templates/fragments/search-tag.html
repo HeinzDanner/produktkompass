@@ -3,9 +3,14 @@
 <body>
 <div th:fragment="chip(selection)" class="search-tag" draggable="true"
      th:attr="data-tag-key=${selection.tag.key},data-tag-state=${selection.state.value()},data-tag-name=${selection.tag.name},data-tag-search=${selection.tag.searchText()}">
-    <strong th:text="${selection.tag.name}">Bio</strong>
-    <small th:text="${selection.tag.source}">Produkt / OFF</small>
-    <label>
+    <span class="search-tag-text">
+        <strong th:text="${selection.tag.name}">Bio</strong>
+        <small th:if="${!#strings.isEmpty(selection.tag.localSource())}"
+               th:text="${selection.tag.localSource()}">Produkt</small>
+        <abbr th:if="${selection.tag.fromOpenFoodFacts()}" class="source-badge"
+              title="Datenquelle: Open Food Facts">OFF</abbr>
+    </span>
+    <label data-tag-fallback>
         <span class="sr-only" th:text="${'Suchwirkung für ' + selection.tag.name}">Suchwirkung</span>
         <select form="cart-search-form" th:name="${'tag.' + selection.tag.key}" data-tag-select
                 th:aria-label="${'Suchwirkung für ' + selection.tag.name}">
@@ -14,8 +19,16 @@
             <option value="excluded" th:selected="${selection.state.value() == 'excluded'}">Ausschließen</option>
         </select>
     </label>
-    <button type="button" class="secondary" data-tag-clear th:hidden="${selection.state.value() == 'neutral'}"
-            th:aria-label="${selection.tag.name + ' auf neutral zurücksetzen'}">×</button>
+    <span class="tag-toggles" data-tag-toggles hidden>
+        <button type="button" data-tag-toggle="excluded"
+                th:aria-pressed="${selection.state.value() == 'excluded'}"
+                th:aria-label="${selection.tag.name + ' ausschließen'}"
+                title="Ausschließen · erneut klicken: neutral">−</button>
+        <button type="button" data-tag-toggle="preferred"
+                th:aria-pressed="${selection.state.value() == 'preferred'}"
+                th:aria-label="${selection.tag.name + ' bevorzugen'}"
+                title="Bevorzugen · erneut klicken: neutral">+</button>
+    </span>
 </div>
 </body>
 </html>

@@ -32,6 +32,21 @@ public class CartTagCatalog {
             "milk", "milch", "lait");
 
     public record Tag(String key, String name, String source, ProductLabel label, String offTag, Long personalId) {
+        public boolean fromOpenFoodFacts() {
+            return source.endsWith("OFF");
+        }
+
+        public String localSource() {
+            if (!fromOpenFoodFacts()) return source;
+            int end = source.length() - "OFF".length();
+            while (end > 0 && Character.isWhitespace(source.charAt(end - 1))) end--;
+            if (end > 0 && source.charAt(end - 1) == '/') {
+                end--;
+                while (end > 0 && Character.isWhitespace(source.charAt(end - 1))) end--;
+            }
+            return source.substring(0, end);
+        }
+
         public String searchText() {
             String aliases = label == null ? "" : label.name() + " "
                     + String.join(" ", OpenFoodFactsTags.equivalentLabelTags(label));

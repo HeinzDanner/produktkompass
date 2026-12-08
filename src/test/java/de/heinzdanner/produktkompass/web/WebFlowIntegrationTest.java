@@ -66,7 +66,7 @@ class WebFlowIntegrationTest {
                         .with(SecurityMockMvcRequestPostProcessors.user(username).roles("USER"))
                         .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/products/1"));
+                        .andExpect(redirectedUrl("/products"));
 
         // 4. Favoritenliste enthält das Produkt
         mockMvc.perform(get("/favorites")

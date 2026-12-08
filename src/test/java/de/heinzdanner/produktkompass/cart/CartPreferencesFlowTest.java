@@ -1,6 +1,8 @@
 package de.heinzdanner.produktkompass.cart;
 
+import de.heinzdanner.produktkompass.product.CategoryService;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabelRepository;
+import de.heinzdanner.produktkompass.user.AppUserService;
 import de.heinzdanner.produktkompass.usertag.UserTagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +30,8 @@ class CartPreferencesFlowTest {
         when(personalTags.getTagOptionsForUser("max")).thenReturn(List.of());
         var catalog = new CartTagCatalog(offLabels, personalTags);
         preferences = new CartSearchPreferences(repository, catalog);
-        controller = new CartController(mock(CartService.class), search, preferences);
+        controller = new CartController(mock(CartService.class), search, preferences,
+                mock(AppUserService.class), mock(CategoryService.class));
     }
 
     @Test
@@ -46,11 +49,11 @@ class CartPreferencesFlowTest {
 
     @Test
     void formPostSavesWithoutBuildingSearchModelOrQueryingProducts() {
-        String redirect = controller.applyPreferences(() -> "max", "Bio Schokolade",
+        String redirect = controller.applyPreferences(() -> "max", "Bio Schokolade", 3L,
                 Map.of("tagsExplicit", "true", "tag.label:BIO", "preferred",
                         "tag.nutrition:C", "excluded", "tag.label:VEGAN", "neutral"));
 
-        assertThat(redirect).isEqualTo("redirect:/cart?query=Bio%20Schokolade");
+        assertThat(redirect).isEqualTo("redirect:/cart?query=Bio%20Schokolade&categoryId=3");
         verify(repository).insert(7L, "label:BIO", TagState.PREFERRED);
         verify(repository).insert(7L, "nutrition:C", TagState.EXCLUDED);
         verifyNoInteractions(search);
@@ -61,7 +64,7 @@ class CartPreferencesFlowTest {
         assertThatThrownBy(() -> preferences.save("max",
                 List.of("content:milk"), List.of("off:en:contains-milk")))
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
-        assertThatThrownBy(() -> controller.applyPreferences(() -> "max", "",
+        assertThatThrownBy(() -> controller.applyPreferences(() -> "max", "", null,
                 Map.of("tag.label:BIO", "invalid")))
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         verifyNoInteractions(repository, search);

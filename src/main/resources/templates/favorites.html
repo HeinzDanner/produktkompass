@@ -9,8 +9,8 @@
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
-    <section class="box">
-        <h1>Meine Favoriten</h1>
+    <section class="box" data-favorites-list>
+        <h1 tabindex="-1">Meine Favoriten</h1>
         <p th:text="${productPage.totalElements + ' Favoriten gespeichert'}">Trefferzahl</p>
 
         <div th:if="${productPage.totalElements == 0}" class="empty-state">
@@ -23,16 +23,10 @@
 
         <div class="product-grid" th:unless="${#lists.isEmpty(products)}">
             <article class="product-card" th:each="product : ${products}">
-                <div th:replace="~{fragments/off-card :: cardHeader(${product}, ${favoriteProductIds != null and favoriteProductIds.contains(product.id)})}"></div>
+                <div th:replace="~{fragments/off-card :: cardHeader(${product})}"></div>
                 <div th:replace="~{fragments/product-image :: card(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: metadata(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: cardDetails(${product})}"></div>
-                <div class="actions">
-                    <form th:if="${favoriteProductIds != null and favoriteProductIds.contains(product.id)}"
-                          th:action="@{/favorites/remove/{id}(id=${product.id})}" method="post">
-                        <button type="submit" class="secondary favorite-active favorite-toggle">♥ Favorit entfernen</button>
-                    </form>
-                </div>
                 <div th:replace="~{fragments/cart-panel :: panel(${product.id}, ${product.name})}"></div>
             </article>
         </div>
@@ -47,6 +41,7 @@
     </section>
 </main>
 <script th:src="@{/js/product-images.js}" defer></script>
+<script th:src="@{/js/favorites.js}" defer></script>
 <script th:src="@{/js/cart.js}" defer></script>
 </body>
 </html>
