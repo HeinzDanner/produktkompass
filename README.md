@@ -793,7 +793,8 @@ Es ist per Tastatur bedienbar und nennt Produkt, Aktion und Zustand für
 Screenreader. Die bisherigen CSRF-geschützten POST-Formulare und Weiterleitungen
 werden weiterverwendet; Gäste werden zur Anmeldung geführt. Mit JavaScript wird das
 Herz ohne Seitenwechsel umgeschaltet und die Favoritenliste aktualisiert. Ohne
-JavaScript führt das Formular zur bisherigen Ansicht zurück. Dieselbe Darstellung gilt
+JavaScript leitet das Hinzufügen fest zum Katalog und das Entfernen zur Favoritenliste
+weiter; Redirect-Ziele werden nicht aus Request-Parametern übernommen. Dieselbe Darstellung gilt
 für Katalog, Favoriten, Warenkorb-Suchergebnisse und weitere Produktansichten.
 Die Kartenspalten richten sich nach dem tatsächlich verfügbaren Platz im
 jeweiligen Bereich, damit auch neben der Tag-Suche keine zu schmalen Karten entstehen.

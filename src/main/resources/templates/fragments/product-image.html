@@ -21,7 +21,6 @@
       th:attr="data-favorite-id=${id},data-favorite-name=${name},data-favorite-auth=${navAuthenticated},
                data-favorite-add=@{/favorites/add/{id}(id=${id})},data-favorite-remove=@{/favorites/remove/{id}(id=${id})}"
       method="post">
-    <input type="hidden" name="returnTo" th:value="${favoriteReturnTo}">
     <button type="submit" class="favorite-heart"
             th:aria-pressed="${favorite}"
             th:aria-label="${(favorite ? 'Favorit entfernen: ' : 'Favorit hinzufügen: ') + name}"

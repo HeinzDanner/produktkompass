@@ -34,7 +34,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.net.URI;
 import java.security.Principal;
 import de.heinzdanner.produktkompass.product.dto.OpenFoodFactsView;
 import de.heinzdanner.produktkompass.product.dto.ProductDisplay;
@@ -338,46 +337,33 @@ public class ProductWebController {
     public record FavoriteUpdate(String productId, boolean favorite) {}
 
     @PostMapping(value = "/favorites/add/{id}", params = "!ajax")
-    public RedirectView addFavorite(@PathVariable Long id, Principal principal,
-                                    @RequestParam(required = false) String returnTo) {
+    public RedirectView addFavorite(@PathVariable Long id, Principal principal) {
         if (principal == null) {
             return new RedirectView("/login", true);
         }
 
-        RedirectView redirect = favoriteRedirect(returnTo, "/products/" + id);
         appUserService.addFavoriteProduct(principal.getName(), id);
-        return redirect;
+        return favoriteRedirectToProducts();
     }
 
     @PostMapping(value = "/favorites/remove/{id}", params = "!ajax")
-    public RedirectView removeFavorite(@PathVariable Long id, Principal principal,
-                                       @RequestParam(required = false) String returnTo) {
+    public RedirectView removeFavorite(@PathVariable Long id, Principal principal) {
         if (principal == null) {
             return new RedirectView("/login", true);
         }
 
-        RedirectView redirect = favoriteRedirect(returnTo, "/favorites");
         appUserService.removeFavoriteProduct(principal.getName(), id);
+        return favoriteRedirectToFavorites();
+    }
+
+    private RedirectView favoriteRedirectToProducts() {
+        RedirectView redirect = new RedirectView("/products", true);
+        redirect.setExposeModelAttributes(false);
         return redirect;
     }
 
-    private RedirectView favoriteRedirect(String returnTo, String fallback) {
-        String target = fallback;
-        if (returnTo != null && !returnTo.isBlank()) {
-            try {
-                URI uri = URI.create(returnTo);
-                String path = uri.getRawPath();
-                if (uri.isAbsolute() || uri.getRawAuthority() != null || uri.getRawFragment() != null
-                        || path == null || !path.matches("/(?:products(?:/[0-9]+(?:/similar)?)?|brands/[0-9]+|companies/[0-9]+|favorites|cart)")
-                        || returnTo.chars().anyMatch(Character::isISOControl)) {
-                    throw new IllegalArgumentException("Invalid return target");
-                }
-                target = returnTo;
-            } catch (IllegalArgumentException ex) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültiges Rücksprungziel.", ex);
-            }
-        }
-        RedirectView redirect = new RedirectView(target, true);
+    private RedirectView favoriteRedirectToFavorites() {
+        RedirectView redirect = new RedirectView("/favorites", true);
         redirect.setExposeModelAttributes(false);
         return redirect;
     }

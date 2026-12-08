@@ -66,33 +66,33 @@ class FavoriteToggleIntegrationTest {
     }
 
     @Test
-    void formsReturnToTheirOwnPageAndKeepFiltersWithoutJavascript() throws Exception {
+    void formsUseFixedInternalFallbacksWithoutJavascript() throws Exception {
         String catalog = mvc.perform(get(URI.create("/products?query=Favorite%20toggle&page=0&size=1")).with(user("max")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(catalog).contains("name=\"returnTo\"",
-                "value=\"/products?query=Favorite%20toggle&amp;page=0&amp;size=1\"", "favorites.js");
+        assertThat(catalog).doesNotContain("name=\"returnTo\"").contains("favorites.js");
         String cart = mvc.perform(get(URI.create("/cart/results?query=Favorite%20toggle&page=0")).with(user("max")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(cart).contains("value=\"/cart?query=Favorite%20toggle&amp;page=0\"");
+        assertThat(cart).doesNotContain("name=\"returnTo\"");
 
-        String target = "/products?query=Favorite%20toggle&page=0&size=1";
-        mvc.perform(post("/favorites/add/{id}", productId).param("returnTo", target)
+        mvc.perform(post("/favorites/add/{id}", productId)
                         .with(user("max")).with(csrf()))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(target));
-        mvc.perform(post("/favorites/remove/{id}", productId).param("returnTo", "/cart?query=Favorite%20toggle")
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/products"));
+        mvc.perform(post("/favorites/remove/{id}", productId)
                         .with(user("max")).with(csrf()))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/cart?query=Favorite%20toggle"));
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/favorites"));
     }
 
     @Test
-    void rejectsUnsafeReturnTargetsBeforeChangingFavorites() throws Exception {
+    void ignoresUntrustedRedirectTargetsAndUsesFixedInternalFallback() throws Exception {
         for (String target : new String[]{"https://example.invalid", "//example.invalid",
                 "/\\example.invalid", "/products/../admin", "/products%2f%2fexample.invalid",
                 "/products?query=x\r\nLocation: https://example.invalid", "/admin"}) {
             mvc.perform(post("/favorites/add/{id}", productId).param("returnTo", target)
                             .with(user("max")).with(csrf()))
-                    .andExpect(status().isBadRequest());
-            assertThat(users.isFavoriteProduct("max", productId)).isFalse();
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/products"));
+            assertThat(users.isFavoriteProduct("max", productId)).isTrue();
+            users.removeFavoriteProduct("max", productId);
         }
     }
 }

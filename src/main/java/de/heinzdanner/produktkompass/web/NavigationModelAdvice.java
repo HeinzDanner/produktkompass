@@ -32,12 +32,6 @@ public class NavigationModelAdvice {
         model.addAttribute("navUsername", authenticated ? authentication.getName() : null);
         model.addAttribute("navIsAdmin", authenticated && hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EDITOR"));
         model.addAttribute("navIsAdministrator", authenticated && hasAnyRole(authentication, "ROLE_ADMIN"));
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        if ("/cart/results".equals(path)) {
-            path = "/cart";
-        }
-        model.addAttribute("favoriteReturnTo", path
-                + (request.getQueryString() == null ? "" : "?" + request.getQueryString()));
     }
 
     private boolean isAnonymous(Authentication authentication) {
