@@ -1,5 +1,6 @@
 package de.heinzdanner.produktkompass.cart;
 
+import de.heinzdanner.produktkompass.product.ProductSearch;
 import de.heinzdanner.produktkompass.product.ProductService;
 import de.heinzdanner.produktkompass.product.dto.ProductSummary;
 import org.springframework.data.domain.Page;
@@ -28,8 +29,15 @@ public class CartSearchService {
 
     public Results search(String username, String text, List<String> preferred, List<String> excluded, int page,
                           boolean includeTagOptions) {
+        return search(username, text, null, preferred, excluded, page, includeTagOptions);
+    }
+
+    public Results search(String username, String text, Long categoryId, List<String> preferred,
+                          List<String> excluded, int page, boolean includeTagOptions) {
         var tags = catalog.resolve(username, preferred, excluded, includeTagOptions);
-        var results = products.searchRankedPage(CartSearchSpecifications.matching(username, text, tags), page, 12);
+        var filter = CartSearchSpecifications.matching(username, text, tags)
+                .and(ProductSearch.matching(null, null, categoryId, null, null, null, null, null));
+        var results = products.searchRankedPage(filter, page, 12);
         return new Results(results, tags.options(), tags.selection().preferred(), tags.selection().excluded());
     }
 }

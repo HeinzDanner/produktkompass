@@ -32,6 +32,14 @@ public class CartTagCatalog {
             "milk", "milch", "lait");
 
     public record Tag(String key, String name, String source, ProductLabel label, String offTag, Long personalId) {
+        public boolean fromOpenFoodFacts() {
+            return source.endsWith("OFF");
+        }
+
+        public String localSource() {
+            return source.replaceFirst("\\s*/?\\s*OFF$", "");
+        }
+
         public String searchText() {
             String aliases = label == null ? "" : label.name() + " "
                     + String.join(" ", OpenFoodFactsTags.equivalentLabelTags(label));

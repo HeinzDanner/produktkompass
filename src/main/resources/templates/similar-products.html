@@ -21,7 +21,7 @@
         <h2>Ursprungsprodukt</h2>
         <div class="product-grid">
             <article class="product-card">
-                <div th:replace="~{fragments/off-card :: cardHeader(${product}, false)}"></div>
+                <div th:replace="~{fragments/off-card :: cardHeader(${product})}"></div>
                 <div th:replace="~{fragments/product-image :: card(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: metadata(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: cardDetails(${product})}"></div>
@@ -42,7 +42,7 @@
         </div>
         <div class="product-grid" th:if="${!#lists.isEmpty(similarProducts)}">
             <article class="product-card" th:each="alternative : ${similarProducts}">
-                <div th:replace="~{fragments/off-card :: cardHeader(${alternative}, false)}"></div>
+                <div th:replace="~{fragments/off-card :: cardHeader(${alternative})}"></div>
                 <div th:replace="~{fragments/product-image :: card(${alternative})}"></div>
                 <div th:replace="~{fragments/off-card :: metadata(${alternative})}"></div>
                 <div th:replace="~{fragments/off-card :: cardDetails(${alternative})}"></div>
@@ -53,6 +53,7 @@
     </section>
 </main>
 <script th:src="@{/js/product-images.js}" defer></script>
+<script th:src="@{/js/favorites.js}" defer></script>
 <script th:src="@{/js/cart.js}" defer></script>
 </body>
 </html>

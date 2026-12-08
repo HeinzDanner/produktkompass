@@ -36,7 +36,9 @@
             const state = chip.dataset.tagState;
             counts[state]++;
             chip.querySelector('[data-tag-select]').value = state;
-            chip.querySelector('[data-tag-clear]').hidden = state === 'neutral';
+            for (const button of chip.querySelectorAll('[data-tag-toggle]')) {
+                button.setAttribute('aria-pressed', String(button.dataset.tagToggle === state));
+            }
             chip.hidden = state === 'neutral' && !terms.every(term => tagSearchTexts.get(chip).includes(term));
             tagSearch.querySelector(`[data-tag-zone="${state}"] .tag-zone-chips`).append(chip);
         }
@@ -46,9 +48,9 @@
 
     function url(page = 0) {
         const result = new URL(form.getAttribute('action'), location.href);
-        if (guest) {
-            for (const [key, value] of new FormData(form)) {
-                if (!key.startsWith('tag.')) result.searchParams.append(key, value);
+        for (const [key, value] of new FormData(form)) {
+            if (guest ? !key.startsWith('tag.') : key === 'categoryId') {
+                result.searchParams.append(key, value);
             }
         }
         result.searchParams.set('query', document.getElementById('cart-query').value);
@@ -101,7 +103,6 @@
         notice.textContent = state === 'excluded'
             ? 'Produkte mit diesem Tag werden aus den Suchergebnissen ausgeblendet.' : '';
         arrange();
-        chip.querySelector('[data-tag-select]').focus();
         queuePreferenceSave();
     }
 
@@ -160,8 +161,16 @@
     });
     tagQuery.addEventListener('input', arrange);
     for (const chip of chips) {
+        chip.querySelector('[data-tag-fallback]').hidden = true;
+        chip.querySelector('[data-tag-toggles]').hidden = false;
+        for (const button of chip.querySelectorAll('[data-tag-toggle]')) {
+            button.addEventListener('click', () => {
+                assign(chip, chip.dataset.tagState === button.dataset.tagToggle ? 'neutral' : button.dataset.tagToggle);
+                if (chip.hidden) tagQuery.focus();
+                else button.focus();
+            });
+        }
         chip.querySelector('[data-tag-select]').addEventListener('change', event => assign(chip, event.target.value));
-        chip.querySelector('[data-tag-clear]').addEventListener('click', () => assign(chip, 'neutral'));
         chip.addEventListener('dragstart', event => {
             dragged = chip;
             dragPreview?.remove();
@@ -193,6 +202,8 @@
             dragPreview?.remove();
             dragPreview = null;
             assign(dragged, zone.dataset.tagZone);
+            if (dragged.hidden) tagQuery.focus();
+            else dragged.querySelector('[data-tag-toggle]').focus();
             dragged = null;
         });
     }

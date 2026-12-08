@@ -23,7 +23,10 @@
         </div>
 
         <div class="product-detail-media">
-            <div th:replace="~{fragments/product-image :: picture(${image}, ${product.name}, true)}"></div>
+            <div class="product-image-stage">
+                <div th:replace="~{fragments/product-image :: picture(${image}, ${product.name}, true)}"></div>
+                <th:block th:replace="~{fragments/product-image :: favorite(${product.id}, ${product.name})}"></th:block>
+            </div>
             <small class="image-credit" th:if="${image != null}"
                    title="Das Bild wird direkt von Open Food Facts geladen. Dabei wird Ihre IP-Adresse an OFF übermittelt.">
                 Bild: <a th:href="${image.sourceUrl}" target="_blank" rel="noopener noreferrer">Open Food Facts</a>
@@ -119,15 +122,6 @@
         </div>
 
         <div class="actions action-group" style="margin-top:1.5rem; justify-content:flex-start;">
-            <span class="favorite-icon" th:if="${favoriteProductIds != null and favoriteProductIds.contains(product.id)}">♥</span>
-            <form th:if="${favoriteProductIds == null or !favoriteProductIds.contains(product.id)}"
-                  th:action="@{/favorites/add/{id}(id=${product.id})}" method="post">
-                <button type="submit" class="favorite-toggle">♥ Favorit speichern</button>
-            </form>
-            <form th:if="${favoriteProductIds != null and favoriteProductIds.contains(product.id)}"
-                  th:action="@{/favorites/remove/{id}(id=${product.id})}" method="post">
-                <button type="submit" class="secondary favorite-active favorite-toggle">♥ Favorit entfernen</button>
-            </form>
             <a class="button secondary" th:href="@{/products/{id}/similar(id=${product.id})}">Ähnliche Produkte</a>
             <a class="button secondary" th:href="@{/products/{id}/report(id=${product.id})}">Fehlerhafte Daten melden</a>
         </div>
@@ -236,6 +230,7 @@
 
 </main>
 <script th:src="@{/js/product-images.js}" defer></script>
+<script th:src="@{/js/favorites.js}" defer></script>
 <script th:src="@{/js/cart.js}" defer></script>
 </body>
 </html>

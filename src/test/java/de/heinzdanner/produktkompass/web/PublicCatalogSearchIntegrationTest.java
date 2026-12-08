@@ -96,7 +96,7 @@ class PublicCatalogSearchIntegrationTest {
                 .andExpect(status().isOk()).andReturn();
         assertThat(signedIn.getResponse().getContentAsString())
                 .contains("class=\"product-search catalog-search\"", "<label for=\"catalogCategory\">",
-                        "id=\"catalogCategory\"")
+                        "id=\"catalogCategory\"", "class=\"tag-search-submit\"", ">Suche zurücksetzen</a>")
                 .doesNotContain("data-guest-search", "id=\"guestCatalogCategory\"");
     }
 
@@ -149,6 +149,48 @@ class PublicCatalogSearchIntegrationTest {
                         .param("query", "PublicCatalog Alpha").param("categoryId", category.getId().toString()))
                 .andExpect(status().isOk()).andReturn();
         assertThat(page(constrained).getContent()).extracting(ProductSummary::id).containsExactly(first.getId());
+    }
+
+    @Test
+    void guestSearchUsesCompactTagsAndPlacesSubmitBelowTheZones() throws Exception {
+        String html = mvc.perform(get("/products").param("query", first.getName()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("Fehlende Angaben = unbekannt (nicht frei davon).",
+                        "data-tag-toggle=\"preferred\"", "data-tag-toggle=\"excluded\"",
+                        "data-tag-fallback", "form=\"cart-search-form\"", "class=\"tag-search-submit\"",
+                        "class=\"link-button\" data-tags-reset")
+                .doesNotContain("Ohne Anmeldung wird", "Bevorzugte Tags verbessern die Reihenfolge.");
+        assertThat(html.indexOf("class=\"tag-search-submit\""))
+                .isGreaterThan(html.indexOf("data-tag-zone=\"excluded\""));
+        assertThat(html.substring(html.indexOf("id=\"cart-search-form\""), html.indexOf("</form>")))
+                .doesNotContain("type=\"submit\"");
+        String card = html.substring(html.indexOf("<article class=\"product-card\""), html.indexOf("</article>"));
+        assertThat(card).contains("class=\"product-image-stage\"", "class=\"favorite-heart\"",
+                        "aria-pressed=\"false\"", "action=\"/favorites/add/" + first.getId() + "\"",
+                        "class=\"product-image-placeholder\"", "<svg", ">Details →</a>")
+                .doesNotContain(">Kein Produktbild</span>", "favorite-toggle", "class=\"button secondary\">Details");
+        assertThat(card.indexOf("class=\"favorite-heart-form\"")).isLessThan(card.indexOf("class=\"off-card-facts\""));
+    }
+
+    @Test
+    void heartsReflectOwnerScopedFavoritesAcrossCatalogDetailsAndSimilarProducts() throws Exception {
+        var owner = users.findByUsername("max").orElseThrow();
+        owner.getFavoriteProducts().clear();
+        owner.addFavoriteProduct(first);
+        users.saveAndFlush(owner);
+        first.addAlternativeProduct(second);
+        products.saveAndFlush(first);
+        for (String endpoint : new String[]{"/products?query=PublicCatalog", "/favorites",
+                "/products/" + first.getId(), "/products/" + first.getId() + "/similar"}) {
+            String html = mvc.perform(get(endpoint).with(user("max")))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(html).contains("action=\"/favorites/remove/" + first.getId() + "\"", "aria-pressed=\"true\"")
+                    .doesNotContain("action=\"/favorites/add/" + first.getId() + "\"", "favorite-toggle");
+        }
+        String otherUser = mvc.perform(get("/products").with(user("admin")).param("query", first.getName()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(otherUser).contains("action=\"/favorites/add/" + first.getId() + "\"")
+                .doesNotContain("action=\"/favorites/remove/" + first.getId() + "\"");
     }
 
     private Product save(String name, Category assignedCategory) {

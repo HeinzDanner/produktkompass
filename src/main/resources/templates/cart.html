@@ -39,18 +39,21 @@
             <div class="cart-search-input">
                 <input id="cart-query" type="search" name="query" th:value="${selectedQuery}"
                        placeholder="Produktname oder Stichwort">
-                <button type="submit">Suchen</button>
             </div>
+            <label for="cartCategory">Kategorie</label>
+            <select id="cartCategory" name="categoryId" aria-label="Kategorien">
+                <option value="" th:selected="${selectedCategoryId == null}">Alle Kategorien</option>
+                <option th:each="category : ${catalogCategories}" th:value="${category.id}"
+                        th:text="${category.name}" th:selected="${category.id == selectedCategoryId}">Kategorie</option>
+            </select>
             <p data-search-status role="status" aria-live="polite"></p>
         </form>
         <details class="cart-tag-search" open>
             <summary th:text="${'Tag-Suche · ' + preferred.size() + ' bevorzugt · ' + excluded.size() + ' ausgeschlossen'}">Tag-Suche</summary>
-            <p class="hint">Bevorzugte Tags verbessern die Reihenfolge. Ausschlüsse gelten nur für Suchtreffer, nie für deinen Warenkorb.</p>
-            <p class="hint">Deine Tag-Auswahl wird automatisch gespeichert. Mit „Suchen“ aktualisierst du die Treffer.</p>
+            <p class="hint">Fehlende Angaben = unbekannt (nicht frei davon).</p>
             <p class="hint" data-tag-notice role="status" aria-live="polite"></p>
             <div class="tag-zone" data-tag-zone="preferred">
                 <h3>↑ Bevorzugt</h3>
-                <p class="tag-zone-description">Hier abgelegte Tags bringen passende Produkte weiter nach oben.</p>
                 <div class="tag-zone-chips">
                     <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'preferred'}">
                         <div th:replace="~{fragments/search-tag :: chip(${selection})}"></div>
@@ -74,7 +77,6 @@
             </div>
             <div class="tag-zone" data-tag-zone="excluded">
                 <h3>− Ausgeschlossen</h3>
-                <p class="tag-zone-description">Produkte mit diesen Tags werden aus den Suchtreffern entfernt.</p>
                 <div class="tag-zone-chips">
                     <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'excluded'}">
                         <div th:replace="~{fragments/search-tag :: chip(${selection})}"></div>
@@ -84,19 +86,22 @@
         </details>
         <form th:action="@{/cart/preferences}" method="post" data-tag-preferences hidden></form>
         <div class="cart-tag-reset">
-            <button type="button" class="secondary" data-tags-reset hidden>Alle zurücksetzen</button>
+            <button type="button" class="link-button" data-tags-reset hidden>Alle Tags zurücksetzen</button>
             <form data-tags-reset-link th:action="@{/cart/preferences/reset}" method="post">
                 <input type="hidden" name="query" th:value="${selectedQuery}">
-                <button type="submit" class="secondary">Alle zurücksetzen</button>
+                <input th:if="${selectedCategoryId != null}" type="hidden" name="categoryId" th:value="${selectedCategoryId}">
+                <button type="submit" class="link-button">Alle Tags zurücksetzen</button>
             </form>
+            <a th:href="@{/cart(query='')}">Suche zurücksetzen</a>
         </div>
+        <button type="submit" form="cart-search-form" class="tag-search-submit">Suchen</button>
     </section>
     <section th:fragment="results" class="box cart-results" tabindex="0" aria-labelledby="cart-results-heading"
              th:hidden="${productPage.totalElements == 0}">
         <h2 id="cart-results-heading" th:text="${'Gefundene Produkte · ' + productPage.totalElements + ' Treffer'}">Gefundene Produkte</h2>
         <div class="product-grid">
             <article class="product-card" th:each="product : ${productPage.content}">
-                <div th:replace="~{fragments/off-card :: cardHeader(${product}, false)}"></div>
+                <div th:replace="~{fragments/off-card :: cardHeader(${product})}"></div>
                 <div th:replace="~{fragments/product-image :: card(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: metadata(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: cardDetails(${product})}"></div>
@@ -105,15 +110,16 @@
         </div>
         <nav aria-label="Ergebnisseiten" class="actions">
             <a th:if="${productPage.hasPrevious()}" class="button secondary"
-               th:href="@{/cart(query=${selectedQuery},preferred=${preferred},excluded=${excluded},page=${productPage.number - 1})}">Zurück</a>
+               th:href="@{/cart(query=${selectedQuery},categoryId=${selectedCategoryId},preferred=${preferred},excluded=${excluded},page=${productPage.number - 1})}">Zurück</a>
             <span th:if="${productPage.totalPages > 0}"
                   th:text="${'Seite ' + (productPage.number + 1) + ' von ' + productPage.totalPages}">Seite</span>
             <a th:if="${productPage.hasNext()}" class="button secondary"
-               th:href="@{/cart(query=${selectedQuery},preferred=${preferred},excluded=${excluded},page=${productPage.number + 1})}">Weiter</a>
+               th:href="@{/cart(query=${selectedQuery},categoryId=${selectedCategoryId},preferred=${preferred},excluded=${excluded},page=${productPage.number + 1})}">Weiter</a>
         </nav>
     </section>
 </main>
 <script th:src="@{/js/product-images.js}" defer></script>
+<script th:src="@{/js/favorites.js}" defer></script>
 <script th:src="@{/js/cart.js}" defer></script>
 <script th:src="@{/js/cart-search.js}" defer></script>
 </body>

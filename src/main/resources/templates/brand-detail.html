@@ -39,7 +39,7 @@
         <p th:text="${productPage.totalElements + ' Produkte gefunden'}">Trefferzahl</p>
         <div class="product-grid" th:if="${!#lists.isEmpty(products)}">
             <article class="product-card" th:each="product : ${products}">
-                <div th:replace="~{fragments/off-card :: cardHeader(${product}, false)}"></div>
+                <div th:replace="~{fragments/off-card :: cardHeader(${product})}"></div>
                 <div th:replace="~{fragments/product-image :: card(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: metadata(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: cardDetails(${product})}"></div>
@@ -62,6 +62,7 @@
     </section>
 </main>
 <script th:src="@{/js/product-images.js}" defer></script>
+<script th:src="@{/js/favorites.js}" defer></script>
 <script th:src="@{/js/cart.js}" defer></script>
 </body>
 </html>

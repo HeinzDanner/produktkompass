@@ -94,7 +94,7 @@ Die JavaScript-Tests für die Warenkorb-Tags und die Suchfelder im Adminbereich
 laufen separat mit Node.js (getestet mit Version 24):
 
 ```powershell
-node --test src\test\js\cart-search.test.js src\test\js\paged-picker.test.mjs
+node --test src\test\js\cart-search.test.js src\test\js\paged-picker.test.mjs src\test\js\favorites.test.js
 ```
 
 ### Continuous Integration und SonarQube Cloud
@@ -761,8 +761,8 @@ erhalten keine erfundene Bewertung; „nicht anwendbar“ bleibt eine Textangabe
 Der öffentliche Produktkatalog bietet ohne Anmeldung ein Suchfeld und eine
 Kategorieauswahl. „Suchen“ sendet die Auswahl per GET an `/products` und startet
 auf Seite 1; Suchtext und Kategorie bleiben in Ergebnis- und Seitenlinks erhalten.
-Die kompakte Suchzeile enthält Suchfeld, Kategorieauswahl und Suchbutton;
-die zusätzliche Kategorie-Suchleiste und der Zurücksetzen-Button entfallen.
+Die Suchsteuerung enthält Suchfeld, Kategorieauswahl und Tag-Zonen.
+Der Suchbutton steht darunter; „Suche zurücksetzen“ ist ein Textlink.
 Die Auswahl enthält nur deutsche Katalogkategorien. Der Filter berücksichtigt
 direkte Produktzuordnungen und explizit zugeordnete OFF-Kategorien gemeinsam.
 Es werden ausschließlich Katalognamen/IDs geladen, nicht der Produktbestand.
@@ -781,9 +781,22 @@ Nach den Favoriten entscheidet die Textrelevanz: exakter Produktname (App oder O
 Namensanfang, zusammenhängender Text im Namen, Anzahl der Suchwörter im Namen
 und anschließend in der Marke. Produktname und ID lösen Gleichstände stabil auf.
 Ohne Suchtext bleibt die alphabetische Reihenfolge innerhalb der Favoritenpriorität.
-Nur im Warenkorb stehen persönliche Tag-Bevorzugungen und Ausschlüsse zur Verfügung;
+Persönliche Tag-Bevorzugungen und Ausschlüsse stehen nur im Warenkorb zur Verfügung;
 der Tag-Boost liegt dort zwischen Favoritenpriorität und Textrelevanz.
 Suchbedingungen und harte Ausschlüsse gelten weiterhin auch für Favoriten.
+Gäste können öffentliche Tags ohne Speicherung im Benutzerkonto verwenden.
+
+Produktkarten verwenden ein einheitliches Paket-SVG für fehlende oder nicht
+ladbare Bilder und den Textlink „Details →“. Das Herz rechts unten im Bild
+zeigt den Favoritenstatus: Umriss = nicht gespeichert, ausgefüllt = gespeichert.
+Es ist per Tastatur bedienbar und nennt Produkt, Aktion und Zustand für
+Screenreader. Die bisherigen CSRF-geschützten POST-Formulare und Weiterleitungen
+werden weiterverwendet; Gäste werden zur Anmeldung geführt. Mit JavaScript wird das
+Herz ohne Seitenwechsel umgeschaltet und die Favoritenliste aktualisiert. Ohne
+JavaScript führt das Formular zur bisherigen Ansicht zurück. Dieselbe Darstellung gilt
+für Katalog, Favoriten, Warenkorb-Suchergebnisse und weitere Produktansichten.
+Die Kartenspalten richten sich nach dem tatsächlich verfügbaren Platz im
+jeweiligen Bereich, damit auch neben der Tag-Suche keine zu schmalen Karten entstehen.
 
 OFF-Kategorien bleiben wörtliche, ungeprüfte Herkunftsangaben.
 Unter `/admin/category-mappings` können ADMIN und EDITOR einzelne Begriffe
@@ -892,7 +905,8 @@ Mengenänderungen synchronisieren Einkaufsliste und Trefferkarten ohne Seitenwec
 Die einklappbare **Tag-Suche** unterscheidet bevorzugte, neutrale und ausgeschlossene
 Tags. Produktlabels und gleichbedeutende OFF-Tags werden gemeinsam ausgewertet;
 weitere OFF-Tags aus dem importierten Tag-Katalog und eigene persönliche Tags
-(einschließlich Markenzuordnungen) bleiben eigenständig. Die Herkunft steht am Chip.
+(einschließlich Markenzuordnungen) bleiben eigenständig. Die Herkunft steht am Chip;
+Open-Food-Facts-Daten sind mit einer kleinen „OFF“-Plakette markiert.
 Ausgeschlossene Tags entfernen passende Produkte nur aus den Suchtreffern, niemals
 aus dem Warenkorb. Jeder erfüllte bevorzugte Tag zählt einmal für die Rangfolge;
 danach entscheidet die Textrelevanz: exakter Produktname (App oder OFF), Name
@@ -904,17 +918,21 @@ Reihenfolge der Wörter und zusätzliche Leerzeichen verhindern solche Treffer n
 
 „Tags finden …“ filtert ausschließlich die verfügbare Tag-Liste nach Namen,
 Herkunft und bekannten Aliasbegriffen, nicht nach den Texten der Bedienelemente.
-Zustände werden
-per Auswahl am Chip oder Drag-and-drop geändert. „×“ setzt nur den Suchzustand
-auf neutral; „Alle zurücksetzen“ lässt Suchtext, Warenkorb und Mengen unverändert.
+Zustände werden per −/+-Kapsel am rechten Chiprand oder Drag-and-drop geändert.
+„−“ schließt aus, „+“ bevorzugt; erneutes Anklicken setzt den Zustand auf neutral.
+Die Kapsel ist optisch klein, hat aber eine vergrößerte unsichtbare Klickfläche.
+Ohne JavaScript bleibt eine Auswahlbox als Fallback verfügbar.
+Zusätzlich zum Suchtext lässt sich eine Kategorie wählen; Suchtext und Kategorie
+bleiben während der Sitzung erhalten. Der Textlink „Suche zurücksetzen“ leert beide.
+„Alle Tags zurücksetzen“ lässt Suchtext, Kategorie, Warenkorb und Mengen unverändert.
 Suchzustände stehen in der URL und werden zusätzlich dauerhaft pro Benutzer
 gespeichert (Migration V22). Beim Öffnen ohne explizite Tag-Auswahl werden die
 gespeicherten Präferenzen geladen, auch nach Abmeldung oder auf anderen Geräten.
-„×“ und „Alle zurücksetzen“ aktualisieren ebenfalls die gespeicherte Auswahl.
+Die Toggles und „Alle Tags zurücksetzen“ aktualisieren ebenfalls die gespeicherte Auswahl.
 Produkte und Tag-Zuordnungen werden dabei nicht verändert. Schreibzugriffe sind
 CSRF-geschützt; persönliche Tags werden auf Besitz geprüft. Gelöschte persönliche
 Tags werden beim Laden ignoriert. Ohne JavaScript speichert „Suchen“ die
-Auswahl ebenfalls; der Suchtext bleibt bei Anwendung und Zurücksetzen erhalten.
+Auswahl ebenfalls; Suchtext und Kategorie bleiben bei Anwendung und Zurücksetzen erhalten.
 Die Produktsuche startet über „Suchen“ (auch per Enter),
 nicht automatisch beim Tippen oder Ändern der Tags. Jeder Suchaufruf verwendet
 den aktuellen Text und die ausgewählten Tags, auch bei unveränderter Eingabe.

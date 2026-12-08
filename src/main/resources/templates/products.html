@@ -17,7 +17,6 @@
             <div class="cart-search-input">
                 <input id="cart-query" type="search" name="query" th:value="${selectedQuery}"
                        placeholder="Produktname oder Stichwort">
-                <button type="submit">Suchen</button>
             </div>
             <label for="guestCatalogCategory">Kategorie</label>
             <select id="guestCatalogCategory" name="categoryId" aria-label="Kategorien">
@@ -36,9 +35,7 @@
         </form>
         <details class="cart-tag-search" open>
             <summary th:text="${'Tag-Suche · ' + preferred.size() + ' bevorzugt · ' + excluded.size() + ' ausgeschlossen'}">Tag-Suche</summary>
-            <p class="hint">Bevorzugte Tags verbessern die Reihenfolge. Ausschlüsse entfernen bekannte Treffer.
-                Fehlende Angaben bedeuten „unbekannt“, nicht „frei davon“.</p>
-            <p class="hint">Mit „Suchen“ wendest du die Auswahl an. Ohne Anmeldung wird sie nicht in einem Benutzerkonto gespeichert.</p>
+            <p class="hint">Fehlende Angaben = unbekannt (nicht frei davon).</p>
             <p data-tag-notice role="status" aria-live="polite"></p>
             <div class="tag-zone" data-tag-zone="preferred">
                 <h3>↑ Bevorzugt</h3>
@@ -71,9 +68,10 @@
             </div>
         </details>
         <div class="cart-tag-reset">
-            <button type="button" class="secondary" data-tags-reset hidden>Alle Tags zurücksetzen</button>
+            <button type="button" class="link-button" data-tags-reset hidden>Alle Tags zurücksetzen</button>
             <a th:href="@{/products}">Suche zurücksetzen</a>
         </div>
+        <button type="submit" form="cart-search-form" class="tag-search-submit">Suchen</button>
     </section>
     <section class="box catalog-results">
         <div class="section-header">
@@ -98,7 +96,10 @@
             <input th:if="${selectedMadeInGermany != null}" type="hidden" name="madeInGermany" th:value="${selectedMadeInGermany}">
             <input th:if="${selectedTagId != null}" type="hidden" name="tagId" th:value="${selectedTagId}">
             <input th:if="${includeOpenFoodFactsLabels}" type="hidden" name="includeOpenFoodFactsLabels" value="true">
-            <button type="submit" class="button primary">Suchen</button>
+            <div class="cart-tag-reset">
+                <a th:href="@{/products}">Suche zurücksetzen</a>
+            </div>
+            <button type="submit" class="tag-search-submit">Suchen</button>
         </form>
 
         <div th:if="${#lists.isEmpty(products)}" class="empty-state">Keine Produkte gefunden.</div>
@@ -106,20 +107,12 @@
 
         <div class="product-grid" th:unless="${#lists.isEmpty(products)}">
             <article class="product-card" th:each="product : ${products}">
-                <div th:replace="~{fragments/off-card :: cardHeader(${product}, ${favoriteProductIds != null and favoriteProductIds.contains(product.id)})}"></div>
+                <div th:replace="~{fragments/off-card :: cardHeader(${product})}"></div>
                 <div th:replace="~{fragments/product-image :: card(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: metadata(${product})}"></div>
                 <div th:replace="~{fragments/off-card :: cardDetails(${product})}"></div>
-                <div class="actions">
+                <div class="actions" th:if="${hasActiveFilter}">
                     <a class="button secondary" th:if="${hasActiveFilter}" th:href="@{/products/{id}/similar(id=${product.id})}">Ähnliche Produkte</a>
-                    <form th:if="${favoriteProductIds == null or !favoriteProductIds.contains(product.id)}"
-                          th:action="@{/favorites/add/{id}(id=${product.id})}" method="post">
-                        <button type="submit" class="favorite-toggle">♥ Favorit hinzufügen</button>
-                    </form>
-                    <form th:if="${favoriteProductIds != null and favoriteProductIds.contains(product.id)}"
-                          th:action="@{/favorites/remove/{id}(id=${product.id})}" method="post">
-                        <button type="submit" class="secondary favorite-active favorite-toggle">♥ Favorit entfernen</button>
-                    </form>
                 </div>
                 <div th:replace="~{fragments/cart-panel :: panel(${product.id}, ${product.name})}"></div>
             </article>
@@ -135,6 +128,7 @@
     </section>
 </main>
 <script th:src="@{/js/product-images.js}" defer></script>
+<script th:src="@{/js/favorites.js}" defer></script>
 <script th:src="@{/js/cart.js}" defer></script>
 <script th:unless="${navAuthenticated}" th:src="@{/js/cart-search.js}" defer></script>
 </body>

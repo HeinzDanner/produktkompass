@@ -29,9 +29,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.security.Principal;
 import de.heinzdanner.produktkompass.product.dto.OpenFoodFactsView;
 import de.heinzdanner.produktkompass.product.dto.ProductDisplay;
@@ -163,9 +166,7 @@ public class ProductWebController {
         model.addAttribute("includeOpenFoodFactsLabels", includeOpenFoodFactsLabels);
         model.addAttribute("hasActiveFilter", (query != null && !query.isBlank()) || brandId != null || categoryId != null || offCategory != null || label != null || nutritionGrade != null || madeInGermany != null || tagId != null
                 || (principal == null && (!preferred.isEmpty() || !excluded.isEmpty())));
-        model.addAttribute("favoriteProductIds", principal == null ? Set.of()
-                : appUserService.getFavoriteIdsForProducts(principal.getName(),
-                        results.getContent().stream().map(product -> product.id()).toList()));
+        addFavoriteIds(principal, model, results.getContent().stream().map(ProductSummary::id).toList());
         if (principal != null) {
             model.addAttribute("userTagOptions", userTagService.getTagOptionsForUser(principal.getName()));
         }
@@ -198,8 +199,7 @@ public class ProductWebController {
         model.addAttribute("offView", OpenFoodFactsView.from(product.getOpenFoodFactsData()));
         model.addAttribute("display", ProductDisplay.from(product));
         model.addAttribute("image", de.heinzdanner.produktkompass.product.dto.ProductImage.from(product.getOpenFoodFactsData()));
-        model.addAttribute("favoriteProductIds", principal == null ? Set.of()
-                : appUserService.getFavoriteIdsForProducts(principal.getName(), List.of(id)));
+        addFavoriteIds(principal, model, List.of(id));
         if (principal != null) {
             List<UserTag> userTags = userTagService.getTagOptionsForUser(principal.getName());
             model.addAttribute("userTags", userTags);
@@ -209,7 +209,7 @@ public class ProductWebController {
     }
 
     @GetMapping("/products/{id}/similar")
-    public String similarProducts(@PathVariable Long id, Model model) {
+    public String similarProducts(@PathVariable Long id, Principal principal, Model model) {
         Product product = productService.getProductById(id).orElse(null);
         if (product == null) {
             return "redirect:/products";
@@ -219,6 +219,10 @@ public class ProductWebController {
         var alternatives = productService.getAlternativeSelection(id);
         model.addAttribute("similarProducts", alternatives.products().stream().map(ProductSummary::fromEntity).toList());
         model.addAttribute("alternativeOrigin", alternatives.origin().name());
+        var displayedIds = new ArrayList<Long>();
+        displayedIds.add(id);
+        displayedIds.addAll(alternatives.products().stream().map(Product::getId).toList());
+        addFavoriteIds(principal, model, displayedIds);
         return "similar-products";
     }
 
@@ -236,6 +240,7 @@ public class ProductWebController {
         var results = productService.searchPage(null, id, null, null, null, null, null, null, page, size);
         model.addAttribute("products", results.getContent());
         model.addAttribute("productPage", results);
+        addFavoriteIds(principal, model, results.getContent().stream().map(ProductSummary::id).toList());
         if (principal != null) {
             List<UserTag> userTags = userTagService.getTagOptionsForUser(principal.getName());
             model.addAttribute("userTags", userTags);
@@ -247,7 +252,7 @@ public class ProductWebController {
     @GetMapping("/companies/{id}")
     public String companyDetail(@PathVariable Long id,
                                 @RequestParam(defaultValue = "0") int page,
-                                @RequestParam(defaultValue = "20") int size, Model model) {
+                                @RequestParam(defaultValue = "20") int size, Principal principal, Model model) {
         Company company = companyService.getCompanyById(id).orElse(null);
         if (company == null) {
             return "redirect:/products";
@@ -257,7 +262,13 @@ public class ProductWebController {
         var results = productService.getProductsForCompany(id, page, size);
         model.addAttribute("products", results.getContent());
         model.addAttribute("productPage", results);
+        addFavoriteIds(principal, model, results.getContent().stream().map(ProductSummary::id).toList());
         return "company-detail";
+    }
+
+    private void addFavoriteIds(Principal principal, Model model, List<Long> productIds) {
+        model.addAttribute("favoriteProductIds", principal == null ? Set.of()
+                : appUserService.getFavoriteIdsForProducts(principal.getName(), productIds));
     }
 
     @GetMapping("/favorites")
@@ -310,24 +321,65 @@ public class ProductWebController {
         }
     }
 
-    @PostMapping("/favorites/add/{id}")
-    public String addFavorite(@PathVariable Long id, Principal principal) {
-        if (principal == null) {
-            return "redirect:/login";
-        }
-
+    @PostMapping(value = "/favorites/add/{id}", params = "ajax=true")
+    @ResponseBody
+    public FavoriteUpdate addFavoriteAjax(@PathVariable Long id, Principal principal) {
         appUserService.addFavoriteProduct(principal.getName(), id);
-        return "redirect:/products/" + id;
+        return new FavoriteUpdate(id.toString(), true);
     }
 
-    @PostMapping("/favorites/remove/{id}")
-    public String removeFavorite(@PathVariable Long id, Principal principal) {
+    @PostMapping(value = "/favorites/remove/{id}", params = "ajax=true")
+    @ResponseBody
+    public FavoriteUpdate removeFavoriteAjax(@PathVariable Long id, Principal principal) {
+        appUserService.removeFavoriteProduct(principal.getName(), id);
+        return new FavoriteUpdate(id.toString(), false);
+    }
+
+    public record FavoriteUpdate(String productId, boolean favorite) {}
+
+    @PostMapping(value = "/favorites/add/{id}", params = "!ajax")
+    public RedirectView addFavorite(@PathVariable Long id, Principal principal,
+                                    @RequestParam(required = false) String returnTo) {
         if (principal == null) {
-            return "redirect:/login";
+            return new RedirectView("/login", true);
         }
 
+        RedirectView redirect = favoriteRedirect(returnTo, "/products/" + id);
+        appUserService.addFavoriteProduct(principal.getName(), id);
+        return redirect;
+    }
+
+    @PostMapping(value = "/favorites/remove/{id}", params = "!ajax")
+    public RedirectView removeFavorite(@PathVariable Long id, Principal principal,
+                                       @RequestParam(required = false) String returnTo) {
+        if (principal == null) {
+            return new RedirectView("/login", true);
+        }
+
+        RedirectView redirect = favoriteRedirect(returnTo, "/favorites");
         appUserService.removeFavoriteProduct(principal.getName(), id);
-        return "redirect:/favorites";
+        return redirect;
+    }
+
+    private RedirectView favoriteRedirect(String returnTo, String fallback) {
+        String target = fallback;
+        if (returnTo != null && !returnTo.isBlank()) {
+            try {
+                URI uri = URI.create(returnTo);
+                String path = uri.getRawPath();
+                if (uri.isAbsolute() || uri.getRawAuthority() != null || uri.getRawFragment() != null
+                        || path == null || !path.matches("/(?:products(?:/[0-9]+(?:/similar)?)?|brands/[0-9]+|companies/[0-9]+|favorites|cart)")
+                        || returnTo.chars().anyMatch(Character::isISOControl)) {
+                    throw new IllegalArgumentException("Invalid return target");
+                }
+                target = returnTo;
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültiges Rücksprungziel.", ex);
+            }
+        }
+        RedirectView redirect = new RedirectView(target, true);
+        redirect.setExposeModelAttributes(false);
+        return redirect;
     }
 
     public record RegistrationForm(
