@@ -180,7 +180,7 @@ class PublicCatalogSearchIntegrationTest {
         users.saveAndFlush(owner);
         first.addAlternativeProduct(second);
         products.saveAndFlush(first);
-        for (String endpoint : new String[]{"/products?query=PublicCatalog", "/favorites",
+        for (String endpoint : new String[]{"/products?query=PublicCatalog", "/collections",
                 "/products/" + first.getId(), "/products/" + first.getId() + "/similar"}) {
             String html = mvc.perform(get(endpoint).with(user("max")))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

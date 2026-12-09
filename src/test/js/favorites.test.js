@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '../../main/resources/static/js/favorites.js'), 'utf8');
 
-function harness({ guest = false, favoritesList = false } = {}) {
+function harness({ guest = false, favoritesList = false, href = 'http://localhost/collections?page=1' } = {}) {
     const listeners = new Map();
     const requests = [];
     const makeButton = () => ({
@@ -63,7 +63,7 @@ function harness({ guest = false, favoritesList = false } = {}) {
         FormData: class { *[Symbol.iterator]() { yield ['_csrf', 'synthetic-token']; } },
         CustomEvent: class { constructor(type) { this.type = type; } },
         DOMParser: class { parseFromString() { return { querySelector: () => updatedList }; } },
-        location: { href: 'http://localhost/favorites?page=1' },
+        location: { href },
         fetch: (url, options) => new Promise(resolve => requests.push({ url, options, resolve }))
     };
     vm.runInNewContext(script, context);
@@ -148,14 +148,14 @@ test('a replaced result stays disabled while saving and errors remain visible wh
     assert.match(h.pageFeedback.textContent, /Sitzung abgelaufen/);
 });
 
-test('favorite list refreshes in place after a removal', async () => {
+test('collections favorite view refreshes in place so a removed card disappears', async () => {
     const h = harness({ favoritesList: true });
     h.form.button.attributes['aria-pressed'] = 'true';
     h.form.action = '/favorites/remove/23';
     const submitted = h.submit();
     h.requests[0].resolve(response({ result: { productId: '23', favorite: false } }));
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(h.requests[1].url, 'http://localhost/favorites?page=1');
+    assert.equal(h.requests[1].url, 'http://localhost/collections?page=1');
     h.requests[1].resolve(response({ type: 'text/html' }));
     await submitted.promise;
     assert.equal(h.list.replacement, h.updatedList);
@@ -171,4 +171,16 @@ test('a refresh failure reports that the favorite was saved', async () => {
     await submitted.promise;
     assert.equal(h.form.button.attributes['aria-pressed'], 'true');
     assert.match(h.form.feedback.textContent, /wurde gespeichert.*nicht aktualisiert/);
+});
+
+test('collections tag view has no favorites list and keeps cards in place', async () => {
+    const h = harness({ href: 'http://localhost/collections?tag=7' });
+    h.form.button.attributes['aria-pressed'] = 'true';
+    h.form.action = '/favorites/remove/23';
+    const submitted = h.submit();
+    h.requests[0].resolve(response({ result: { productId: '23', favorite: false } }));
+    await submitted.promise;
+    assert.equal(h.requests.length, 1);
+    assert.equal(h.form.button.attributes['aria-pressed'], 'false');
+    assert.equal(h.form.action, '/favorites/add/23');
 });

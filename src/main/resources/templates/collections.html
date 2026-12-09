@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${view == 'tag'} ? ${activeTag.name + ' – Meine Sammlungen'}
+            : (${view == 'manage'} ? 'Tags verwalten – Meine Sammlungen' : 'Meine Favoriten – Meine Sammlungen')">Meine Sammlungen</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+<main class="container page-content">
+    <nav class="collection-chips" aria-label="Meine Sammlungen">
+        <ul class="chip-list">
+            <li><a class="chip chip-favorites" th:href="@{/collections}"
+                   th:attr="aria-current=${view == 'favorites'} ? 'page' : null">♥ Favoriten</a></li>
+            <li th:each="tag : ${tags}"><a class="chip" th:href="@{/collections(tag=${tag.id})}" th:text="${tag.name}"
+                   th:attr="aria-current=${view == 'tag' and activeTag.id == tag.id} ? 'page' : null">Tag</a></li>
+            <li><a class="chip chip-new" th:href="@{/collections/tags} + '#new-tag'"
+                   th:attr="aria-current=${view == 'manage'} ? 'page' : null">+ Neuer Tag</a></li>
+        </ul>
+        <p class="hint" th:text="${#lists.size(tags) + ' von ' + maxTags + ' eigenen Tags · Favoriten zählen nicht dazu'}">0 von 5 eigenen Tags</p>
+    </nav>
+
+    <section class="box" data-favorites-list th:if="${view == 'favorites'}">
+        <h1 tabindex="-1">Meine Favoriten</h1>
+        <p th:text="${productPage.totalElements + ' Favoriten gespeichert'}">Trefferzahl</p>
+
+        <div th:if="${productPage.totalElements == 0}" class="empty-state">
+            Du hast noch keine Favoriten gespeichert.
+        </div>
+        <p class="empty-state" th:if="${#lists.isEmpty(products) and productPage.totalElements > 0}">
+            Auf dieser Seite gibt es keine Favoriten.
+            <a th:href="@{/collections(size=${productPage.size})}">Zur ersten Seite</a>.
+        </p>
+
+        <div th:replace="~{fragments/collection-grid :: grid(${products})}"></div>
+        <nav aria-label="Favoriten" class="actions">
+            <a th:if="${productPage.hasPrevious()}" class="button secondary"
+               th:href="@{/collections(page=${productPage.number - 1},size=${productPage.size})}">Zurück</a>
+            <span th:if="${!#lists.isEmpty(products)}"
+                  th:text="${'Seite ' + (productPage.number + 1) + ' von ' + productPage.totalPages}">Seite</span>
+            <a th:if="${productPage.hasNext()}" class="button secondary"
+               th:href="@{/collections(page=${productPage.number + 1},size=${productPage.size})}">Weiter</a>
+        </nav>
+    </section>
+
+    <section class="box" th:if="${view == 'tag'}">
+        <p class="eyebrow">Eigener Tag</p>
+        <h1 th:text="${activeTag.name}">Tag</h1>
+
+        <div th:unless="${#lists.isEmpty(tagBrands)}" class="tag-brands">
+            <h2>Marken</h2>
+            <ul class="chip-list" aria-label="Marken mit diesem Tag">
+                <li th:each="brand : ${tagBrands}">
+                    <a class="chip" th:href="@{/brands/{id}(id=${brand.id})}" th:text="${brand.name}">Marke</a>
+                </li>
+            </ul>
+        </div>
+
+        <h2>Produkte</h2>
+        <p th:text="${productPage.totalElements + ' Produkte mit diesem Tag'}">Trefferzahl</p>
+        <div th:if="${productPage.totalElements == 0}" class="empty-state">
+            Diesem Tag sind noch keine Produkte direkt zugeordnet.
+        </div>
+        <p class="empty-state" th:if="${#lists.isEmpty(products) and productPage.totalElements > 0}">
+            Auf dieser Seite gibt es keine Produkte.
+            <a th:href="@{/collections(tag=${activeTag.id},size=${productPage.size})}">Zur ersten Seite</a>.
+        </p>
+
+        <div th:replace="~{fragments/collection-grid :: grid(${products})}"></div>
+        <nav aria-label="Produkte mit diesem Tag" class="actions">
+            <a th:if="${productPage.hasPrevious()}" class="button secondary"
+               th:href="@{/collections(tag=${activeTag.id},page=${productPage.number - 1},size=${productPage.size})}">Zurück</a>
+            <span th:if="${!#lists.isEmpty(products)}"
+                  th:text="${'Seite ' + (productPage.number + 1) + ' von ' + productPage.totalPages}">Seite</span>
+            <a th:if="${productPage.hasNext()}" class="button secondary"
+               th:href="@{/collections(tag=${activeTag.id},page=${productPage.number + 1},size=${productPage.size})}">Weiter</a>
+        </nav>
+    </section>
+
+    <section class="box" th:if="${view == 'manage'}">
+        <h1>Tags verwalten</h1>
+        <p class="lead">
+            Lege eigene Tags an, um Produkte und Marken zu gruppieren (z. B. "Lieblingsmarken").
+            Du kannst maximal <strong th:text="${maxTags}">5</strong> eigene Tags anlegen; Favoriten zählen nicht dazu.
+        </p>
+
+        <div th:if="${tagError}" class="alert error" role="alert" th:text="${tagError}">Fehler</div>
+
+        <ul class="tag-list" th:unless="${#lists.isEmpty(tagDetails)}">
+            <li th:each="tag : ${tagDetails}" class="tag-list-item">
+                <a class="badge" th:href="@{/collections(tag=${tag.id})}" th:text="${tag.name}">Tag</a>
+                <span class="tag-meta" th:text="${tag.products.size()} + ' Produkt(e), ' + ${tag.brands.size()} + ' Marke(n)'">0 Produkte</span>
+                <form th:action="@{/tags/{id}/delete(id=${tag.id})}" method="post">
+                    <button type="submit" class="secondary" th:attr="aria-label=${'Tag ' + tag.name + ' löschen'}">Löschen</button>
+                </form>
+            </li>
+        </ul>
+        <p th:if="${#lists.isEmpty(tagDetails)}">Du hast noch keine eigenen Tags angelegt.</p>
+
+        <form id="new-tag" th:if="${#lists.size(tagDetails) < maxTags}" th:action="@{/tags}" method="post" class="tag-create-form">
+            <label for="name">Neuer Tag</label>
+            <input id="name" type="text" name="name" placeholder="z. B. Lieblingsmarken" maxlength="50" required>
+            <button type="submit">Tag anlegen</button>
+        </form>
+        <p id="new-tag" class="hint" th:unless="${#lists.size(tagDetails) < maxTags}">
+            Du hast die maximale Anzahl an Tags erreicht. Lösche einen Tag, um einen neuen anzulegen.
+        </p>
+    </section>
+</main>
+<script th:if="${view != 'manage'}" th:src="@{/js/product-images.js}" defer></script>
+<script th:if="${view != 'manage'}" th:src="@{/js/favorites.js}" defer></script>
+<script th:if="${view != 'manage'}" th:src="@{/js/cart.js}" defer></script>
+</body>
+</html>

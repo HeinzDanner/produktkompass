@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login – ProduktKompass</title>
+    <title th:text="${showRegistration} ? 'Registrieren – ProduktKompass' : 'Anmelden – ProduktKompass'">Anmelden – ProduktKompass</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
-    <section class="login-panel box">
+    <section class="login-panel box" th:unless="${showRegistration}">
         <h1>Anmelden</h1>
         <p>Für Favoriten und Admin-Bereiche bitte mit einem Benutzerkonto anmelden.</p>
 
@@ -26,18 +26,44 @@
 
         <form th:action="@{/login}" method="post">
             <label for="username">Benutzername</label>
-            <input id="username" type="text" name="username" placeholder="admin" required>
+            <input id="username" type="text" name="username" autocomplete="username" required>
 
             <label for="password">Passwort</label>
-            <input id="password" type="password" name="password" placeholder="admin123" required>
+            <input id="password" type="password" name="password" autocomplete="current-password" required>
 
             <button type="submit">Einloggen</button>
         </form>
 
         <p class="hint">Nach dem Login kommst du zurück zur ursprünglich angeforderten Seite.</p>
         <p class="hint">Demo-Admin: <strong>admin</strong> / <strong>admin123</strong></p>
-        <p class="hint"><a th:href="@{/register}">Noch kein Konto? Jetzt registrieren</a></p>
+        <p class="hint"><a th:href="@{/login(mode='register')}">Noch kein Konto? Jetzt registrieren</a></p>
         <p class="hint"><a th:href="@{/forgot-password}">Passwort vergessen?</a></p>
+    </section>
+    <section class="login-panel box" th:if="${showRegistration}">
+        <h1>Registrieren</h1>
+        <p>Erstelle ein Konto, um Produkte zu merken und später deine Favoriten zu verwalten.</p>
+        <p class="hint">Hinterlege nach der Anmeldung in deinem Profil (Klick auf deinen Benutzernamen) eine bestätigte E-Mail-Adresse,
+            damit du ein vergessenes Passwort selbst zurücksetzen kannst.</p>
+
+        <form th:action="@{/register}" th:object="${registrationRequest}" method="post">
+            <label for="register-username">Benutzername</label>
+            <input id="register-username" type="text" th:field="*{username}" autocomplete="username" placeholder="dein_name" required>
+            <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">Fehler</span>
+
+            <label for="register-password">Passwort</label>
+            <input id="register-password" type="password" name="password" autocomplete="new-password"
+                   aria-describedby="register-password-hint" required>
+            <small id="register-password-hint">Mindestens 8 Zeichen, mit Groß- und Kleinbuchstaben und einer Zahl.</small>
+            <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Fehler</span>
+
+            <label for="register-confirmPassword">Passwort bestätigen</label>
+            <input id="register-confirmPassword" type="password" name="confirmPassword" autocomplete="new-password" required>
+            <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">Fehler</span>
+
+            <button type="submit">Konto erstellen</button>
+        </form>
+
+        <p class="hint">Du hast bereits ein Konto? <a th:href="@{/login}">Zur Anmeldung</a></p>
     </section>
 </main>
 </body>

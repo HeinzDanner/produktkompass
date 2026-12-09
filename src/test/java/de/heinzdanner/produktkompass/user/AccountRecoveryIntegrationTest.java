@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -71,7 +72,7 @@ class AccountRecoveryIntegrationTest {
 
         mvc.perform(post("/account/security/email").session(webSession).with(csrf())
                         .param("email", "person@example.org").param("password", ORIGINAL))
-                .andExpect(redirectedUrl("/account/security?sent"));
+                .andExpect(redirectedUrl("/account?sent"));
         var pending = users.findByUsername(username).orElseThrow();
         assertThat(pending.isRecoveryEmailVerified()).isFalse();
         String verification = token(0);
@@ -104,7 +105,7 @@ class AccountRecoveryIntegrationTest {
         mvc.perform(post("/reset-password").with(csrf()).param("token", reset)
                         .param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/favorites").session(webSession)).andExpect(redirectedUrl("/login?expired"));
+        mvc.perform(get("/collections").session(webSession)).andExpect(redirectedUrl("/login?expired"));
         assertThat(webSession.isInvalid()).isTrue();
         if (apiSession != null) {
             mvc.perform(get("/api/v1/users/me").session(apiSession)).andExpect(status().isUnauthorized());
@@ -213,6 +214,17 @@ class AccountRecoveryIntegrationTest {
                 .andExpect(status().isBadRequest()).andReturn();
         assertThat(wrong.getResponse().getContentAsString()).doesNotContain("wrong-secret");
         mvc.perform(get("/account/security")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/account")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+        var invalid = mvc.perform(post("/account/security/email").with(user(username)).with(csrf())
+                        .param("email", "not-an-address").param("password", "invalid-secret-value"))
+                .andExpect(redirectedUrl("/account")).andReturn();
+        Map<String, Object> flash = invalid.getFlashMap();
+        assertThat(flash).containsKeys("emailError", "emailValue")
+                .doesNotContainValue("invalid-secret-value");
+        String rendered = mvc.perform(get("/account").with(user(username)).flashAttrs(invalid.getFlashMap()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(rendered).contains("not-an-address", "field-error").doesNotContain("invalid-secret-value");
         String reset = verifiedReset();
         assertThatThrownBy(() -> recovery.resetPassword(reset, "ä".repeat(37))).hasMessageContaining("72");
         assertThatThrownBy(() -> recovery.resetPassword(reset, "short")).hasMessageContaining("15");
@@ -229,7 +241,10 @@ class AccountRecoveryIntegrationTest {
         mvc.perform(post("/forgot-password").with(csrf()).param("username", "no-such-user"))
                 .andExpect(redirectedUrl("/forgot-password?submitted"));
         mvc.perform(get("/forgot-password")).andExpect(status().isOk());
-        mvc.perform(get("/account/security").with(user(username))).andExpect(status().isOk());
+        mvc.perform(get("/account/security").with(user(username))).andExpect(redirectedUrl("/account"));
+        mvc.perform(get("/account").with(user(username))).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"));
         mvc.perform(get("/reset-password").param("token", "invalid")).andExpect(status().isOk());
     }
 

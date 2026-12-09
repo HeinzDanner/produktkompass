@@ -80,7 +80,8 @@ class RegistrationAndCsrfIntegrationTest {
     @Test
     void stateChangingWebRequestsRequireCsrfEvenForAdministrators() throws Exception {
         for (String path : new String[]{"/login", "/register", "/logout", "/favorites/add/1",
-                "/tags", "/admin/products", "/admin/users/1/role", "/admin/users/1/unlock"}) {
+                "/tags", "/tags/1/delete", "/account/search-preferences/reset", "/account/security/email",
+                "/admin/products", "/admin/users/1/role", "/admin/users/1/unlock"}) {
             mockMvc.perform(post(path).with(user("admin").roles("ADMIN")))
                     .andExpect(status().isForbidden());
             mockMvc.perform(post(path).with(user("admin").roles("ADMIN")).with(csrf().useInvalidToken()))
@@ -157,8 +158,8 @@ class RegistrationAndCsrfIntegrationTest {
 
     @Test
     void renderedWebFormsIncludeCsrfTokens() throws Exception {
-        for (String path : new String[]{"/register", "/products", "/products/1", "/favorites",
-                "/tags", "/admin", "/admin/users", "/admin/products/1/edit"}) {
+        for (String path : new String[]{"/products", "/products/1", "/collections",
+                "/collections/tags", "/account", "/admin", "/admin/users", "/admin/products/1/edit"}) {
             MvcResult result = mockMvc.perform(get(path).with(user("admin").roles("ADMIN")))
                     .andExpect(status().isOk())
                     .andReturn();

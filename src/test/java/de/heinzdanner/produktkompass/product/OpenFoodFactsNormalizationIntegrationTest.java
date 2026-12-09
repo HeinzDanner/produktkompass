@@ -201,7 +201,7 @@ class OpenFoodFactsNormalizationIntegrationTest {
         max.addFavoriteProduct(pasta);
         max.addFavoriteProduct(ketchup);
         users.saveAndFlush(max);
-        String favorites = mvc.perform(get("/favorites").param("size", "50").with(user("max")))
+        String favorites = mvc.perform(get("/collections").param("size", "50").with(user("max")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(favorites).contains("Barilla", "hela", "Ohne Gluten", "la-baleine")
                 .doesNotContain("OFF-Marken-Tags", "ungeprüft", "Widersprüchlich", "Adapté au moulin",

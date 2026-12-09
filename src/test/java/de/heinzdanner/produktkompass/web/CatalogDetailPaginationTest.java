@@ -98,7 +98,7 @@ class CatalogDetailPaginationTest {
         var other = users.findByUsername("admin").orElseThrow();
         other.getFavoriteProducts().add(products.saveAndFlush(new Product("Other user's favorite", "Test")));
         users.saveAndFlush(other);
-        var result = mvc.perform(get("/favorites").param("page", "1").param("size", "2")
+        var result = mvc.perform(get("/collections").param("page", "1").param("size", "2")
                         .with(user("max").roles("USER")))
                 .andExpect(status().isOk()).andReturn();
         assertThat(result.getModelAndView().getModel().get("productPage"))
@@ -109,7 +109,7 @@ class CatalogDetailPaginationTest {
         assertThat(result.getResponse().getContentAsString())
                 .contains("Catalog page 02", "Catalog page 03", "page=2", "Favorit entfernen")
                 .doesNotContain("Other user's favorite", "Catalog page 00");
-        mvc.perform(get("/favorites").param("size", "51").with(user("max").roles("USER")))
+        mvc.perform(get("/collections").param("size", "51").with(user("max").roles("USER")))
                 .andExpect(status().isBadRequest());
         verify(userService, never()).getFavoriteProducts("max");
         verify(userService, never()).getFavoriteProductIds("max");

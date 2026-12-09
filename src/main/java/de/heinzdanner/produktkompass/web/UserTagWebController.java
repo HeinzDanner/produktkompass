@@ -2,7 +2,6 @@ package de.heinzdanner.produktkompass.web;
 
 import de.heinzdanner.produktkompass.usertag.UserTagService;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,14 +28,8 @@ public class UserTagWebController {
     }
 
     @GetMapping("/tags")
-    public String listTags(Principal principal, Model model) {
-        if (principal == null) {
-            return "redirect:/login";
-        }
-
-        model.addAttribute("tags", userTagService.getTagsForUser(principal.getName()));
-        model.addAttribute("maxTags", userTagService.getMaxTagsPerUser());
-        return "tags";
+    public String listTags() {
+        return "redirect:/collections/tags";
     }
 
     @PostMapping("/tags")
@@ -51,7 +44,7 @@ public class UserTagWebController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("tagError", ex.getMessage());
         }
-        return "redirect:/tags";
+        return "redirect:/collections/tags";
     }
 
     @PostMapping("/tags/{id}/delete")
@@ -66,7 +59,7 @@ public class UserTagWebController {
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("tagError", ex.getMessage());
         }
-        return "redirect:/tags";
+        return "redirect:/collections/tags";
     }
 
     @PostMapping("/tags/products/{productId}")

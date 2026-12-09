@@ -5,6 +5,7 @@ import de.heinzdanner.produktkompass.product.dto.ProductRequest;
 import de.heinzdanner.produktkompass.product.dto.ProductResponse;
 import de.heinzdanner.produktkompass.product.dto.ProductSummary;
 import de.heinzdanner.produktkompass.user.AppUser;
+import de.heinzdanner.produktkompass.usertag.UserTag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -103,6 +104,21 @@ public class ProductService {
                     builder.equal(owner.get("username"), username),
                     builder.<Product, Set<Product>>isMember(product, owner.get("favoriteProducts")));
             return builder.exists(favoriteFilter);
+        }, page, size).map(ProductSummary::fromEntity);
+    }
+
+    /**
+     * Products tagged directly with an own tag. Brand assignments are intentionally not expanded.
+     */
+    public Page<ProductSummary> getTaggedProductPage(String username, Long tagId, int page, int size) {
+        return findPage((product, query, builder) -> {
+            var tagFilter = query.subquery(Long.class);
+            var tag = tagFilter.from(UserTag.class);
+            tagFilter.select(tag.get("id")).where(
+                    builder.equal(tag.get("id"), tagId),
+                    builder.equal(tag.get("owner").get("username"), username),
+                    builder.<Product, Set<Product>>isMember(product, tag.get("products")));
+            return builder.exists(tagFilter);
         }, page, size).map(ProductSummary::fromEntity);
     }
 

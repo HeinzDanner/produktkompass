@@ -10,8 +10,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,11 +47,25 @@ class SecurityAccessTest {
 
     @Test
     @WithAnonymousUser
+    void homeRedirectsToPublicCatalogWithoutOverviewLink() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/products"));
+        mockMvc.perform(get("/products"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"brand\" href=\"/products\"")))
+                .andExpect(content().string(containsString("href=\"/products\">Produkte</a>")))
+                .andExpect(content().string(not(containsString("href=\"/\">"))))
+                .andExpect(content().string(not(containsString("Zur Startseite"))));
+    }
+
+    @Test
+    @WithAnonymousUser
     void publicPagesAreReachableAnonymously() throws Exception {
-        mockMvc.perform(get("/")).andExpect(status().isOk());
-        mockMvc.perform(get("/products")).andExpect(status().isOk());
         mockMvc.perform(get("/login")).andExpect(status().isOk());
-        mockMvc.perform(get("/register")).andExpect(status().isOk());
+        mockMvc.perform(get("/register"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?mode=register"));
     }
 
     // --- /favorites: nur für angemeldete Benutzer ---
@@ -59,12 +76,16 @@ class SecurityAccessTest {
         mockMvc.perform(get("/favorites"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+        mockMvc.perform(get("/collections"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
     @WithMockUser(username = "max", roles = "USER")
-    void favoritesIsReachableForAuthenticatedUser() throws Exception {
-        mockMvc.perform(get("/favorites")).andExpect(status().isOk());
+    void favoritesRedirectsAuthenticatedUserToCollections() throws Exception {
+        mockMvc.perform(get("/favorites")).andExpect(redirectedUrl("/collections"));
+        mockMvc.perform(get("/collections")).andExpect(status().isOk());
     }
 
     // --- /admin: nur für ADMIN oder EDITOR ---

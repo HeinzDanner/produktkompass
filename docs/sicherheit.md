@@ -51,8 +51,13 @@ Content Security Policy.
 ## Passwort vergessen und bestätigte Wiederherstellungsadresse
 
 Auf der Login-Seite gibt es „Passwort vergessen?“. Neue und bestehende Benutzer
-hinterlegen ihre E-Mail-Adresse nach der Anmeldung unter **Kontosicherheit**
-(`/account/security`) und bestätigen dabei ihr aktuelles Passwort. Anschließend
+hinterlegen ihre E-Mail-Adresse nach der Anmeldung im Profil `/account`
+(Abschnitt „E-Mail & Sicherheit“, erreichbar über den Benutzernamen in der
+Navigation) und bestätigen dabei ihr aktuelles Passwort. Das Formular postet auf
+`/account/security/email`; Eingabefehler leiten fest auf `/account` zurück
+(Post/Redirect/Get), das Passwort wird dabei nie zwischengespeichert oder
+zurückgegeben. Die alte Adresse `/account/security` leitet fest auf `/account` um.
+Anschließend
 muss der Link im Postfach per Button bestätigt werden. Die Registrierung bleibt
 unverändert; ohne vorher bestätigte Adresse ist kein Self-Service-Reset möglich.
 Ein Wechsel einer bereits bestätigten Adresse ist in dieser Version bewusst nicht
@@ -74,7 +79,7 @@ Die Rückmeldung bestätigt ausdrücklich nicht, dass eine Nachricht zugestellt 
 | Erneute Anforderung | Ein gültiger Reset-Link wird nicht durch anonyme neue Anfragen ersetzt; Bestätigungsversand höchstens einmal pro Minute je Konto |
 | Rate-Limits je IP | Reset-Anforderung 5/15 Minuten; Adresse hinterlegen 5/15 Minuten; Bestätigung und Reset-Einlösung gemeinsam 10/Minute |
 | Webschutz | CSRF auf allen POSTs; GET-Aufrufe verändern nichts und verbrauchen keinen Token |
-| Browser | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, restriktive CSP auf Recovery-Seiten |
+| Browser | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, restriktive CSP auf Recovery-Seiten und allen Seiten unter `/account` |
 | Passwortwahl beim Reset | Mindestens 15 Zeichen, keine erzwungenen Zeichenklassen, höchstens 72 UTF-8-Bytes wegen BCrypt; keine leeren Passphrasen |
 | Sitzungen | Credential-Version in der DB; ältere Web-/API-Sessions werden beim nächsten Zugriff abgewiesen und invalidiert |
 | Benachrichtigung | E-Mail nach Passwortwechsel; keine automatische Anmeldung |
@@ -105,7 +110,7 @@ Mailpit stellt keine Nachrichten ins Internet zu. Verwende erfundene Adressen,
 z. B. `demo@example.org`. Beide veröffentlichten Mailpit-Ports sind nur an Loopback
 gebunden; Postfach und SMTP dürfen nicht öffentlich zugänglich gemacht werden.
 
-Demoablauf: anmelden → Kontosicherheit → Adresse mit aktuellem Passwort hinterlegen
+Demoablauf: anmelden → Benutzername (Profil) → Adresse mit aktuellem Passwort hinterlegen
 → Mailpit öffnen → Link öffnen und bestätigen → abmelden → Passwort vergessen
 → Benutzernamen eingeben → Reset-Mail öffnen → neue Passphrase setzen → neu anmelden.
 
@@ -143,6 +148,10 @@ Die bisherige Registrierungs-Passwortregel ist unverändert; die neue
 15-Zeichen-Regel gilt zunächst für Passwort-Resets.
 
 ## Registrierung und CSRF-Schutz
+
+Die Weboberfläche bündelt Anmeldung und Registrierung unter `/login`. Alte Links
+auf `GET /register` leiten zu `/login?mode=register` weiter. Die Formulare senden
+weiterhin getrennt an `POST /login` bzw. `POST /register`.
 
 Die öffentliche Web- und API-Registrierung legt ausschließlich `USER`-Konten an.
 Die API akzeptiert `username` (3 bis 50 Zeichen) und `password` (mindestens

@@ -243,7 +243,7 @@ class OpenFoodFactsProvenanceIntegrationTest {
         var user = users.findByUsername("max").orElseThrow();
         user.addFavoriteProduct(product);
         users.saveAndFlush(user);
-        var favoritePage = mvc.perform(get("/favorites").with(
+        var favoritePage = mvc.perform(get("/collections").with(
                         org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("max")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(favoritePage).contains("Quelle: Open Food Facts", "Community brand",

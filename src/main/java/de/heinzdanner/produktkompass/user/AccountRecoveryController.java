@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 
@@ -27,36 +28,38 @@ import java.security.Principal;
 public class AccountRecoveryController {
     private static final Logger LOG = LoggerFactory.getLogger(AccountRecoveryController.class);
     private final AccountRecoveryService recovery;
-    private final AppUserRepository users;
     private final ThreadPoolTaskExecutor executor;
 
-    public AccountRecoveryController(AccountRecoveryService recovery, AppUserRepository users,
+    public AccountRecoveryController(AccountRecoveryService recovery,
                                      @Qualifier("recoveryExecutor") ThreadPoolTaskExecutor executor) {
         this.recovery = recovery;
-        this.users = users;
         this.executor = executor;
     }
 
     @GetMapping("/account/security")
-    public String account(Principal principal, Model model) {
-        var user = users.findByUsername(principal.getName()).orElseThrow();
-        model.addAttribute("email", user.getRecoveryEmail());
-        model.addAttribute("verified", user.isRecoveryEmailVerified());
-        model.addAttribute("emailRequest", new EmailRequest("", ""));
-        return "account-security";
+    public String account() {
+        return "redirect:/account";
     }
 
+    /**
+     * Post/Redirect/Get to the fixed {@code /account} route. Only field error messages and the e-mail
+     * value are flashed; the password is never stored or echoed.
+     */
     @PostMapping("/account/security/email")
     public String email(Principal principal, @Valid @ModelAttribute("emailRequest") EmailRequest request,
-                        BindingResult errors, Model model) {
+                        BindingResult errors, RedirectAttributes redirect) {
         if (errors.hasErrors()) {
-            var user = users.findByUsername(principal.getName()).orElseThrow();
-            model.addAttribute("email", user.getRecoveryEmail());
-            model.addAttribute("verified", user.isRecoveryEmailVerified());
-            return "account-security";
+            var emailError = errors.getFieldError("email");
+            var passwordError = errors.getFieldError("password");
+            if (emailError != null) redirect.addFlashAttribute("emailError", emailError.getDefaultMessage());
+            if (passwordError != null) redirect.addFlashAttribute("passwordError", passwordError.getDefaultMessage());
+            if (request.email() != null && request.email().length() <= 254) {
+                redirect.addFlashAttribute("emailValue", request.email());
+            }
+            return "redirect:/account";
         }
         recovery.requestVerification(principal.getName(), request.password(), request.email());
-        return "redirect:/account/security?sent";
+        return "redirect:/account?sent";
     }
 
     @GetMapping("/forgot-password")

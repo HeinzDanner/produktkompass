@@ -38,10 +38,10 @@ zeigt den Favoritenstatus: Umriss = nicht gespeichert, ausgefüllt = gespeichert
 Es ist per Tastatur bedienbar und nennt Produkt, Aktion und Zustand für
 Screenreader. Die bisherigen CSRF-geschützten POST-Formulare und Weiterleitungen
 werden weiterverwendet; Gäste werden zur Anmeldung geführt. Mit JavaScript wird das
-Herz ohne Seitenwechsel umgeschaltet und die Favoritenliste aktualisiert. Ohne
-JavaScript leitet das Hinzufügen fest zum Katalog und das Entfernen zur Favoritenliste
-weiter; Redirect-Ziele werden nicht aus Request-Parametern übernommen. Dieselbe Darstellung gilt
-für Katalog, Favoriten, Warenkorb-Suchergebnisse und weitere Produktansichten.
+Herz ohne Seitenwechsel umgeschaltet; in der Favoritenansicht von „Meine Sammlungen“
+verschwindet die entfernte Karte sofort. Ohne JavaScript leitet das Hinzufügen fest
+zum Katalog und das Entfernen fest zu `/collections` weiter; Redirect-Ziele werden nicht aus Request-Parametern übernommen. Dieselbe Darstellung gilt
+für Katalog, Meine Sammlungen, Warenkorb-Suchergebnisse und weitere Produktansichten.
 Die Kartenspalten richten sich nach dem tatsächlich verfügbaren Platz im
 jeweiligen Bereich, damit auch neben der Tag-Suche keine zu schmalen Karten entstehen.
 
@@ -180,6 +180,9 @@ Produkte und Tag-Zuordnungen werden dabei nicht verändert. Schreibzugriffe sind
 CSRF-geschützt; persönliche Tags werden auf Besitz geprüft. Gelöschte persönliche
 Tags werden beim Laden ignoriert. Ohne JavaScript speichert „Suchen“ die
 Auswahl ebenfalls; Suchtext und Kategorie bleiben bei Anwendung und Zurücksetzen erhalten.
+Im Profil `/account` (Abschnitt „Sucheinstellungen“) sind die gespeicherten
+bevorzugten und ausgeschlossenen Tags sichtbar und lassen sich per CSRF-geschütztem
+POST komplett zurücksetzen; danach geht es fest zurück zu `/account`.
 Die Produktsuche startet über „Suchen“ (auch per Enter),
 nicht automatisch beim Tippen oder Ändern der Tags. Jeder Suchaufruf verwendet
 den aktuellen Text und die ausgewählten Tags, auch bei unveränderter Eingabe.
@@ -231,7 +234,9 @@ aus Zutatenlücken abgeleitet. Kandidaten ohne Labeltreffer bleiben auswählbar.
 Bestätigte Treffer werden nutzerbezogen für spätere Vorschauen vorgemerkt. Die
 gespeicherte Liste behält Namen, Mengen und Preise als Snapshot und kann als
 Semikolon-CSV exportiert werden. Tabellenkalkulations-Formelpräfixe in Textfeldern
-werden beim Export entschärft.
+werden beim Export entschärft. Alle gespeicherten Listen stehen im Profil
+`/account` unter „Meine Einkaufslisten“ mit Detail- und CSV-Link; der Warenkorb
+verlinkt dorthin.
 
 Der vorinstallierte `DEMO`-Katalog enthält ausschließlich synthetische Beispiele
 und kann nicht durch einen Upload überschrieben werden. Keine Lidl-Daten und kein
