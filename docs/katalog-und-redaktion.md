@@ -194,8 +194,10 @@ ausgewählt. Sie zeigen weiterhin die normale Navigation inkl. Loginstatus an.
 Die Produktlisten unter `/brands/{id}` und `/companies/{id}` sind ebenfalls
 paginiert: `page` standardmäßig 0 (nullbasiert), `size` standardmäßig 20,
 maximal 50. Die stabile Sortierung erfolgt nach Produktname und danach ID.
-Auch die HTML-Favoritenliste `/favorites` lädt Produkte seitenweise mit diesen
-Standardwerten und derselben Sortierung. Die REST-Favoritenendpunkte und die
+Auch „Meine Sammlungen“ (`/collections`, Favoriten und einzelne eigene Tags)
+lädt Produkte seitenweise mit diesen Standardwerten und derselben Sortierung.
+Marken eines Tags erscheinen dort nur als Links auf `/brands/{id}` und werden
+nicht in ihre Produkte aufgeklappt. Die REST-Favoritenendpunkte und die
 persönliche Tag-Zuordnungsübersicht sind davon unabhängig und bleiben
 unpaginiert. Produkt- und Markendetails laden persönliche Tag-/Favoriteninfos
 nur für die dort benötigten IDs, nicht sämtliche persönlichen Zuordnungen.

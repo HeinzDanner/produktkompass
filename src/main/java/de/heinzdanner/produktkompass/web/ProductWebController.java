@@ -42,7 +42,6 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Controller
 public class ProductWebController {
@@ -73,7 +72,7 @@ public class ProductWebController {
 
     @GetMapping("/")
     public String home() {
-        return "index";
+        return "redirect:/products";
     }
 
     @GetMapping("/products")
@@ -271,35 +270,27 @@ public class ProductWebController {
     }
 
     @GetMapping("/favorites")
-    public String favorites(@RequestParam(defaultValue = "0") int page,
-                            @RequestParam(defaultValue = "20") int size,
-                            Principal principal, Model model) {
-        if (principal == null) {
-            return "redirect:/login";
-        }
-
-        var results = productService.getFavoriteProductPage(principal.getName(), page, size);
-        model.addAttribute("products", results.getContent());
-        model.addAttribute("productPage", results);
-        model.addAttribute("favoriteProductIds", results.getContent().stream()
-                .map(product -> product.id()).collect(Collectors.toSet()));
-        return "favorites";
+    public String favorites() {
+        return "redirect:/collections";
     }
 
     @GetMapping("/login")
-    public String login() {
+    public String login(@RequestParam(name = "mode", required = false) String mode, Model model) {
+        if ("register".equals(mode)) {
+            model.addAttribute("showRegistration", true);
+            model.addAttribute("registrationRequest", new RegistrationForm());
+        }
         return "login";
     }
 
     @GetMapping("/register")
-    public String register(Model model) {
-        model.addAttribute("registrationRequest", new RegistrationForm());
-        return "register";
+    public String redirectToRegistration() {
+        return "redirect:/login?mode=register";
     }
 
     @PostMapping("/register")
     public String registerUser(@Valid @ModelAttribute("registrationRequest") RegistrationForm registrationForm,
-                              BindingResult bindingResult) {
+                              BindingResult bindingResult, Model model) {
         if (registrationForm.password() != null
                 && registrationForm.confirmPassword() != null
                 && !registrationForm.password().equals(registrationForm.confirmPassword())) {
@@ -307,17 +298,17 @@ public class ProductWebController {
                     "Die Passwörter stimmen nicht überein.");
         }
 
-        if (bindingResult.hasErrors()) {
-            return "register";
+        if (!bindingResult.hasErrors()) {
+            try {
+                appUserService.registerUser(registrationForm.username(), registrationForm.password(), Role.USER);
+                return "redirect:/login?registered";
+            } catch (IllegalArgumentException ex) {
+                bindingResult.rejectValue("username", "username.duplicate", ex.getMessage());
+            }
         }
 
-        try {
-            appUserService.registerUser(registrationForm.username(), registrationForm.password(), Role.USER);
-            return "redirect:/login?registered";
-        } catch (IllegalArgumentException ex) {
-            bindingResult.rejectValue("username", "username.duplicate", ex.getMessage());
-            return "register";
-        }
+        model.addAttribute("showRegistration", true);
+        return "login";
     }
 
     @PostMapping(value = "/favorites/add/{id}", params = "ajax=true")
@@ -353,7 +344,7 @@ public class ProductWebController {
         }
 
         appUserService.removeFavoriteProduct(principal.getName(), id);
-        return favoriteRedirectToFavorites();
+        return favoriteRedirectToCollections();
     }
 
     private RedirectView favoriteRedirectToProducts() {
@@ -362,8 +353,8 @@ public class ProductWebController {
         return redirect;
     }
 
-    private RedirectView favoriteRedirectToFavorites() {
-        RedirectView redirect = new RedirectView("/favorites", true);
+    private RedirectView favoriteRedirectToCollections() {
+        RedirectView redirect = new RedirectView("/collections", true);
         redirect.setExposeModelAttributes(false);
         return redirect;
     }

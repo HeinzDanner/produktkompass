@@ -73,6 +73,84 @@ body {
     font-size: 0.9rem;
 }
 
+.nav-links a.nav-username {
+    color: #93c5fd;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.collection-chips {
+    margin-bottom: 1rem;
+}
+
+.chip-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0.5rem 0;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: inherit;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+a.chip:hover,
+a.chip:focus-visible {
+    border-color: #2563eb;
+}
+
+.chip[aria-current="page"] {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: white;
+    font-weight: 700;
+}
+
+.chip-favorites {
+    font-weight: 600;
+}
+
+.chip-preferred {
+    background: #dcfce7;
+}
+
+.chip-excluded {
+    background: #fee2e2;
+}
+
+.account-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+}
+
+.account-facts dt {
+    font-weight: 600;
+}
+
+.account-facts dd {
+    margin: 0;
+}
+
+.account-form {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 28rem;
+}
+
 .page-content {
     padding: 2rem 0 3rem;
 }

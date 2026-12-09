@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mein Profil – ProduktKompass</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+<main class="container page-content account-page">
+    <section class="box" aria-labelledby="uebersicht">
+        <h1 id="uebersicht">Mein Profil</h1>
+        <dl class="account-facts">
+            <dt>Benutzername</dt>
+            <dd th:text="${account.username}">max</dd>
+            <dt>Rolle</dt>
+            <dd th:text="${account.role.name() == 'ADMIN'} ? 'Administrator'
+                    : (${account.role.name() == 'EDITOR'} ? 'Redaktion' : 'Benutzer')">Benutzer</dd>
+            <dt>Mitglied seit</dt>
+            <dd th:text="${account.createdAt != null} ? ${#temporals.format(account.createdAt, 'dd.MM.yyyy')} : 'unbekannt'">01.01.2025</dd>
+        </dl>
+    </section>
+
+    <section class="box" id="sicherheit" aria-labelledby="sicherheit-titel">
+        <h2 id="sicherheit-titel">E-Mail &amp; Sicherheit</h2>
+        <div th:if="${param.sent}" class="alert success" role="status">Bestätigungsnachricht versendet. Prüfe dein E-Mail-Postfach.</div>
+        <p>Nur eine bestätigte E-Mail-Adresse kann zur Passwort-Wiederherstellung verwendet werden.</p>
+        <p th:if="${email != null}">Adresse: <strong th:text="${email}"></strong>
+            <span th:text="${verified} ? '(bestätigt)' : '(noch nicht bestätigt)'"></span></p>
+        <p th:if="${verified}" class="hint">Eine Änderung der bestätigten Adresse ist hier noch nicht vorgesehen.
+            Kontaktiere bei Problemen den Administrator.</p>
+        <form th:unless="${verified}" method="post" th:action="@{/account/security/email}" class="account-form">
+            <label for="email">E-Mail-Adresse</label>
+            <input id="email" type="email" name="email" th:value="${emailValue}" maxlength="254" autocomplete="email" required
+                   th:attr="aria-invalid=${emailError != null},aria-describedby=${emailError != null} ? 'email-error' : null">
+            <span id="email-error" class="field-error" th:if="${emailError}" th:text="${emailError}"></span>
+            <label for="password">Aktuelles Passwort zur Bestätigung</label>
+            <input id="password" type="password" name="password" maxlength="72" autocomplete="current-password" required
+                   th:attr="aria-invalid=${passwordError != null},aria-describedby=${passwordError != null} ? 'password-error' : null">
+            <span id="password-error" class="field-error" th:if="${passwordError}" th:text="${passwordError}"></span>
+            <button type="submit">Bestätigungslink senden</button>
+        </form>
+    </section>
+
+    <section class="box" id="einkaufslisten" aria-labelledby="einkaufslisten-titel">
+        <h2 id="einkaufslisten-titel">Meine Einkaufslisten</h2>
+        <div th:replace="~{fragments/retailer-shopping-lists :: list(${shoppingLists})}"></div>
+    </section>
+
+    <section class="box" id="sucheinstellungen" aria-labelledby="sucheinstellungen-titel">
+        <h2 id="sucheinstellungen-titel">Sucheinstellungen</h2>
+        <div th:if="${param.preferencesReset}" class="alert success" role="status">Sucheinstellungen wurden zurückgesetzt.</div>
+        <p class="hint">Diese Tags werden bei der Warenkorb-Suche gespeichert und dort vorausgewählt.</p>
+        <div th:if="${#lists.isEmpty(preferredTags) and #lists.isEmpty(excludedTags)}" class="empty-state">
+            Keine gespeicherten Sucheinstellungen.
+        </div>
+        <div th:unless="${#lists.isEmpty(preferredTags)}">
+            <h3>Bevorzugt</h3>
+            <ul class="chip-list" aria-label="Bevorzugte Tags">
+                <li th:each="tag : ${preferredTags}" class="chip chip-preferred">
+                    <span th:text="${tag.name}">Bio</span> <small th:text="${tag.source}">Produkt</small>
+                </li>
+            </ul>
+        </div>
+        <div th:unless="${#lists.isEmpty(excludedTags)}">
+            <h3>Ausgeschlossen</h3>
+            <ul class="chip-list" aria-label="Ausgeschlossene Tags">
+                <li th:each="tag : ${excludedTags}" class="chip chip-excluded">
+                    <span th:text="${tag.name}">Milch</span> <small th:text="${tag.source}">Produkt</small>
+                </li>
+            </ul>
+        </div>
+        <form th:unless="${#lists.isEmpty(preferredTags) and #lists.isEmpty(excludedTags)}"
+              method="post" th:action="@{/account/search-preferences/reset}">
+            <button type="submit" class="secondary">Sucheinstellungen zurücksetzen</button>
+        </form>
+        <p><a th:href="@{/cart}">Sucheinstellungen im Warenkorb bearbeiten</a></p>
+    </section>
+</main>
+</body>
+</html>

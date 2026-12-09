@@ -131,7 +131,7 @@
         <div class="tag-assign-box" th:if="${userTags != null}">
             <strong>Meine Tags für dieses Produkt</strong>
             <p class="hint" th:if="${userTags.isEmpty()}">
-                Du hast noch keine eigenen Tags. <a th:href="@{/tags}">Jetzt einen Tag anlegen</a>.
+                Du hast noch keine eigenen Tags. <a th:href="@{/collections/tags} + '#new-tag'">Jetzt einen Tag anlegen</a>.
             </p>
             <form th:if="${!userTags.isEmpty()}" th:action="@{/tags/products/{id}(id=${product.id})}" method="post">
                 <div class="tag-assign-options">

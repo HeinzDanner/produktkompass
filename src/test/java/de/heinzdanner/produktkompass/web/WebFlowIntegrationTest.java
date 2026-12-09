@@ -4,11 +4,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,16 +45,35 @@ class WebFlowIntegrationTest {
     }
 
     @Test
+    void loginPageOffersRegistrationWithoutASeparateNavigationEntry() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/login\">Anmelden</a>")))
+                .andExpect(content().string(containsString("href=\"/login?mode=register\"")))
+                .andExpect(content().string(not(containsString("href=\"/register\""))))
+                .andExpect(content().string(containsString("action=\"/login\"")))
+                .andExpect(content().string(not(containsString("action=\"/register\""))));
+    }
+
+    @Test
     void registrationLoginFavoriteAndLogoutFlowWorksEndToEnd() throws Exception {
         String username = "flowtestuser";
         String password = "Sicheres1Passwort";
 
         // 1. Registrierung
+        var registrationPage = mockMvc.perform(get("/login").param("mode", "register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"/register\"")))
+                .andExpect(content().string(not(containsString("action=\"/login\""))))
+                .andExpect(content().string(containsString("name=\"_csrf\"")))
+                .andReturn();
+        CsrfToken token = (CsrfToken) registrationPage.getRequest().getAttribute(CsrfToken.class.getName());
         mockMvc.perform(post("/register")
+                        .session((MockHttpSession) registrationPage.getRequest().getSession(false))
                         .param("username", username)
                         .param("password", password)
                         .param("confirmPassword", password)
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                        .param(token.getParameterName(), token.getToken()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?registered"));
 
@@ -69,7 +92,7 @@ class WebFlowIntegrationTest {
                         .andExpect(redirectedUrl("/products"));
 
         // 4. Favoritenliste enthält das Produkt
-        mockMvc.perform(get("/favorites")
+        mockMvc.perform(get("/collections")
                         .with(SecurityMockMvcRequestPostProcessors.user(username).roles("USER")))
                 .andExpect(status().isOk());
 
@@ -78,7 +101,7 @@ class WebFlowIntegrationTest {
                         .with(SecurityMockMvcRequestPostProcessors.user(username).roles("USER"))
                         .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/favorites"));
+                .andExpect(redirectedUrl("/collections"));
 
         // 6. Logout
         mockMvc.perform(post("/logout")
@@ -96,7 +119,10 @@ class WebFlowIntegrationTest {
                         .param("confirmPassword", "AnderesPasswort1")
                         .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("stimmen nicht überein")));
+                        .andExpect(content().string(containsString("action=\"/register\"")))
+                        .andExpect(content().string(containsString("stimmen nicht überein")))
+                        .andExpect(content().string(not(containsString("Sicheres1Passwort"))))
+                        .andExpect(content().string(not(containsString("AnderesPasswort1"))));
     }
 
     @Test

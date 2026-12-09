@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="list(shoppingLists)">
+    <div th:if="${#lists.isEmpty(shoppingLists)}" class="empty-state">Noch keine Händler-Einkaufslisten gespeichert.</div>
+    <div class="admin-list" th:unless="${#lists.isEmpty(shoppingLists)}">
+        <article class="admin-item" th:each="list : ${shoppingLists}">
+            <div>
+                <strong><a th:href="@{/cart/retailer-lists/{id}(id=${list.id})}" th:text="${list.name}">Liste</a></strong>
+                <div class="meta-row">
+                    <span th:text="${list.catalogName}">Händler</span>
+                    <span th:text="${list.itemCount + ' Produkte'}">0 Produkte</span>
+                    <span th:text="${#temporals.format(list.createdAt, 'dd.MM.yyyy HH:mm')}">Erstellt</span>
+                </div>
+            </div>
+            <a class="button secondary" th:href="@{/cart/retailer-lists/{id}/export.csv(id=${list.id})}"
+               th:attr="aria-label=${'CSV-Export von ' + list.name}">CSV</a>
+        </article>
+    </div>
+    <p><a class="button secondary" th:href="@{/cart}">Zum Warenkorb</a>
+        <a class="button primary" th:href="@{/cart/retailer-list}">Neue Liste erstellen</a></p>
+</div>
+</body>
+</html>

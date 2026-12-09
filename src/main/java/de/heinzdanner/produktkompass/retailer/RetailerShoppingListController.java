@@ -73,9 +73,8 @@ public class RetailerShoppingListController {
     }
 
     @GetMapping("/retailer-lists")
-    public String listIndex(Principal principal, Model model) {
-        model.addAttribute("shoppingLists", lists.lists(principal.getName()));
-        return "retailer-shopping-lists";
+    public String listIndex() {
+        return "redirect:/account#einkaufslisten";
     }
 
     @GetMapping("/retailer-lists/{id}")

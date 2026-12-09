@@ -153,6 +153,13 @@ public class UserTagService {
         return productIds;
     }
 
+    /**
+     * Returns the brands assigned to an own tag; callers must check ownership first.
+     */
+    public List<Brand> getBrandsForTag(String username, Long tagId) {
+        return userTagRepository.findBrandsByIdAndOwnerUsername(tagId, username);
+    }
+
     public void requireOwnedTag(String username, Long tagId) {
         if (username == null || !userTagRepository.existsByIdAndOwnerUsername(tagId, username)) {
             throw new org.springframework.web.server.ResponseStatusException(

@@ -56,7 +56,7 @@ public class SecurityRequestRateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String path = new UrlPathHelper().getPathWithinApplication(request);
         if (path.equals("/forgot-password") || path.equals("/reset-password") || path.equals("/verify-email")
-                || path.startsWith("/account/security")) {
+                || path.equals("/account") || path.startsWith("/account/")) {
             response.setHeader("Cache-Control", "no-store");
             response.setHeader("Referrer-Policy", "no-referrer");
             response.setHeader("Content-Security-Policy",

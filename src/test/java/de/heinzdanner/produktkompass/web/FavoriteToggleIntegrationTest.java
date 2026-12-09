@@ -79,7 +79,7 @@ class FavoriteToggleIntegrationTest {
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/products"));
         mvc.perform(post("/favorites/remove/{id}", productId)
                         .with(user("max")).with(csrf()))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/favorites"));
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/collections"));
     }
 
     @Test
