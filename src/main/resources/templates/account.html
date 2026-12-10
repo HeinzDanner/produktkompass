@@ -25,11 +25,25 @@
     <section class="box" id="sicherheit" aria-labelledby="sicherheit-titel">
         <h2 id="sicherheit-titel">E-Mail &amp; Sicherheit</h2>
         <div th:if="${param.sent}" class="alert success" role="status">Bestätigungsnachricht versendet. Prüfe dein E-Mail-Postfach.</div>
+        <div th:if="${securityError}" class="alert error" role="alert" th:text="${securityError}"></div>
+        <div th:if="${securitySuccess}" class="alert success" role="status" th:text="${securitySuccess}"></div>
         <p>Nur eine bestätigte E-Mail-Adresse kann zur Passwort-Wiederherstellung verwendet werden.</p>
         <p th:if="${email != null}">Adresse: <strong th:text="${email}"></strong>
             <span th:text="${verified} ? '(bestätigt)' : '(noch nicht bestätigt)'"></span></p>
-        <p th:if="${verified}" class="hint">Eine Änderung der bestätigten Adresse ist hier noch nicht vorgesehen.
-            Kontaktiere bei Problemen den Administrator.</p>
+        <p th:if="${pendingEmail != null}" role="status">Bestätigung an <strong th:text="${pendingEmail}"></strong> ausstehend.
+            Bis zur Bestätigung bleibt deine bisherige Adresse gültig. Eine erneute Anfrage ersetzt den alten Link.</p>
+        <form th:if="${pendingEmail != null}" method="post" th:action="@{/account/security/email-change/discard}">
+            <button type="submit" class="secondary">Änderung verwerfen</button>
+        </form>
+        <form th:if="${verified}" method="post" th:action="@{/account/security/email-change}" class="account-form">
+            <h3>Bestätigte E-Mail-Adresse ändern</h3>
+            <label for="new-email">Neue E-Mail-Adresse</label>
+            <input id="new-email" type="email" name="email" maxlength="254" autocomplete="email" required>
+            <label for="email-change-password">Aktuelles Passwort zur Bestätigung</label>
+            <input id="email-change-password" type="password" name="password" maxlength="72"
+                   autocomplete="current-password" required>
+            <button type="submit">Bestätigungslink an neue Adresse senden</button>
+        </form>
         <form th:unless="${verified}" method="post" th:action="@{/account/security/email}" class="account-form">
             <label for="email">E-Mail-Adresse</label>
             <input id="email" type="email" name="email" th:value="${emailValue}" maxlength="254" autocomplete="email" required
@@ -40,6 +54,20 @@
                    th:attr="aria-invalid=${passwordError != null},aria-describedby=${passwordError != null} ? 'password-error' : null">
             <span id="password-error" class="field-error" th:if="${passwordError}" th:text="${passwordError}"></span>
             <button type="submit">Bestätigungslink senden</button>
+        </form>
+        <form method="post" th:action="@{/account/password}" class="account-form">
+            <h3>Passwort ändern</h3>
+            <label for="current-password">Aktuelles Passwort</label>
+            <input id="current-password" type="password" name="currentPassword" maxlength="72"
+                   autocomplete="current-password" required>
+            <label for="new-password">Neues Passwort</label>
+            <input id="new-password" type="password" name="newPassword" autocomplete="new-password"
+                   aria-describedby="new-password-hint" required>
+            <small id="new-password-hint">Mindestens 15 Zeichen, höchstens 72 UTF-8-Bytes. Keine bestimmten Zeichenklassen erforderlich.</small>
+            <label for="confirm-password">Neues Passwort wiederholen</label>
+            <input id="confirm-password" type="password" name="confirmPassword" autocomplete="new-password" required>
+            <p class="hint">Nach dem Passwortwechsel werden alle Sitzungen beendet, auch diese. Eine ausstehende Adressänderung wird verworfen.</p>
+            <button type="submit">Passwort ändern und abmelden</button>
         </form>
     </section>
 

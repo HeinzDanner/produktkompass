@@ -17,6 +17,7 @@ Zusätzlich gelten folgende feste Zeitfenster je Client-IP und Anwendungsinstanz
 |---|---|
 | Formular-Login und API-Aufrufe mit HTTP Basic, gemeinsam | 20 Anfragen pro Minute |
 | Web- und API-Registrierung, gemeinsam | 5 Anfragen pro 15 Minuten |
+| Passwort im Profil ändern (`POST /account/password`) | 5 Anfragen pro 15 Minuten |
 | Produktmeldungen, über alle Produkt-IDs hinweg | 10 Anfragen pro 15 Minuten |
 
 Auch erfolgreiche, ungültige und CSRF-abgewiesene Anfragen verbrauchen das jeweilige
@@ -58,10 +59,9 @@ Navigation) und bestätigen dabei ihr aktuelles Passwort. Das Formular postet au
 (Post/Redirect/Get), das Passwort wird dabei nie zwischengespeichert oder
 zurückgegeben. Die alte Adresse `/account/security` leitet fest auf `/account` um.
 Anschließend
-muss der Link im Postfach per Button bestätigt werden. Die Registrierung bleibt
-unverändert; ohne vorher bestätigte Adresse ist kein Self-Service-Reset möglich.
-Ein Wechsel einer bereits bestätigten Adresse ist in dieser Version bewusst nicht
-freigeschaltet und braucht einen gesonderten, abgesicherten Supportprozess.
+muss der Link im Postfach per Button bestätigt werden. Ohne vorher bestätigte
+Adresse ist kein Self-Service-Reset möglich. Eine bereits bestätigte Adresse kann
+im Profil geändert werden (siehe [Bestätigte Adresse ändern](#bestätigte-adresse-ändern)).
 
 Die öffentliche Wiederherstellung fragt den **Benutzernamen**, nicht eine neue
 Zieladresse ab. Für vorhandene, unbekannte, deaktivierte und nicht bestätigte Konten
@@ -77,13 +77,13 @@ Die Rückmeldung bestätigt ausdrücklich nicht, dass eine Nachricht zugestellt 
 | Einmaligkeit | Zeilensperre und atomarer Passwortwechsel mit Tokenlöschung; parallele Einlösungen erlauben nur einen Wechsel |
 | Zweckbindung | Getrennte Hash-Felder für Bestätigung und Passwort-Reset |
 | Erneute Anforderung | Ein gültiger Reset-Link wird nicht durch anonyme neue Anfragen ersetzt; Bestätigungsversand höchstens einmal pro Minute je Konto |
-| Rate-Limits je IP | Reset-Anforderung 5/15 Minuten; Adresse hinterlegen 5/15 Minuten; Bestätigung und Reset-Einlösung gemeinsam 10/Minute |
+| Rate-Limits je IP | Reset-Anforderung 5/15 Minuten; Adresse hinterlegen oder ändern gemeinsam 5/15 Minuten; Bestätigung und Reset-Einlösung gemeinsam 10/Minute |
 | Webschutz | CSRF auf allen POSTs; GET-Aufrufe verändern nichts und verbrauchen keinen Token |
 | Browser | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, restriktive CSP auf Recovery-Seiten und allen Seiten unter `/account` |
-| Passwortwahl beim Reset | Mindestens 15 Zeichen, keine erzwungenen Zeichenklassen, höchstens 72 UTF-8-Bytes wegen BCrypt; keine leeren Passphrasen |
+| Passwortwahl | Einheitliche Regel für Registrierung, Reset und Profil: mindestens 15 Zeichen, keine erzwungenen Zeichenklassen, höchstens 72 UTF-8-Bytes wegen BCrypt; keine leeren Passphrasen |
 | Sitzungen | Credential-Version in der DB; ältere Web-/API-Sessions werden beim nächsten Zugriff abgewiesen und invalidiert |
-| Benachrichtigung | E-Mail nach Passwortwechsel; keine automatische Anmeldung |
-| Audit | Bestätigung und Passwortwechsel ohne Token, Passwort oder E-Mail-Adresse im Audit-Detail |
+| Benachrichtigung | E-Mail nach Passwortwechsel; Hinweise an die alte Adresse bei angeforderter und abgeschlossener Adressänderung; keine automatische Anmeldung |
+| Audit | Bestätigung, Passwortwechsel (`PASSWORD_CHANGED`), Adresswechsel (`EMAIL_CHANGED`, `EMAIL_CHANGE_DISCARDED`) ohne Token oder Passwort im Audit-Detail |
 
 E-Mail-Fehler rollen Token-/Passwortänderungen zurück. Beim angemeldeten
 Bestätigungsversand oder Reset erscheint HTTP 503; Hintergrundfehler werden ohne
@@ -94,6 +94,61 @@ Anfragen verloren gehen. Mailversand und Datenbank sind keine verteilte Transakt
 ein seltenes Commit-Problem nach bereits versendeter Mail kann einen ungültigen
 Link erzeugen. Für größere Deployments ist eine transaktionale Outbox sinnvoll.
 Ausgehende SMTP-Verbindungen haben kurze Connect-/Read-/Write-Timeouts.
+Normale Anwendungslogs (INFO/WARN) enthalten weder Passwörter, E-Mail-Adressen
+noch Tokens oder SMTP-Fehlerdetails. Request-Body- und SQL-Parameter-Logging darf
+für Kontodaten nicht aktiviert werden.
+
+### Einheitliche Passwortregel
+
+Web- und API-Registrierung, Passwort-Reset und Passwortwechsel im Profil verwenden
+dieselbe Prüfung: mindestens 15 Unicode-Zeichen (Codepoints), höchstens 72
+UTF-8-Bytes wegen BCrypt, keine erzwungenen Zeichenklassen und keine ausschließlich
+leeren Passphrasen. Die Bean-Validation-Annotation `@StrongPassword` und
+`AccountRecoveryService.requireResetPassword` verwenden `PasswordPolicy`.
+Bestehende, kürzere Passwörter werden beim Login nicht nachträglich abgewiesen.
+Fehlermeldungen von Web und API enthalten nie die abgelehnten Passwortwerte.
+
+### Passwort im Profil ändern
+
+Unter „E-Mail & Sicherheit“ in `/account` sendet ein Formular aktuelles Passwort,
+neues Passwort und Wiederholung mit CSRF an `POST /account/password`. Der Service
+sperrt die Benutzerzeile und prüft aktives, nicht gesperrtes Konto,
+`PasswordEncoder.matches`, Passwortregel, Wiederholung und Unterschied zum alten
+Passwort. Erfolg speichert den Hash, erhöht `credential_version`, verwirft offene
+Reset-Tokens und eine ausstehende Adressänderung, schreibt `PASSWORD_CHANGED` ins
+Audit-Log und sendet bei bestätigter Adresse einen Hinweis per E-Mail.
+
+Die aktuelle Sitzung wird sofort abgemeldet; das feste Ziel
+`/login?passwordChanged` zeigt einen Hinweis. Andere Web- und API-Sitzungen werden
+beim nächsten Zugriff über die Credential-Version abgewiesen. Fehler führen per
+Post/Redirect/Get fest nach `/account#sicherheit`; geflasht werden nur Meldungen,
+niemals Passwörter.
+
+### Bestätigte Adresse ändern
+
+Nur bei bereits bestätigter Adresse zeigt das Profil ein Formular für neue Adresse
+und aktuelles Passwort (`POST /account/security/email-change`, CSRF). Die neue
+Adresse muss gültig und von der bisherigen verschieden sein; höchstens eine
+Bestätigungsnachricht pro Minute und Konto (gemeinsame Sperre mit der ersten
+Bestätigung).
+
+Migration `V33` ergänzt `app_users.pending_recovery_email VARCHAR(254)`. Bis zur
+Bestätigung bleibt `recovery_email` unverändert und bestätigt; auch „Passwort
+vergessen“ versendet ausschließlich an diese alte Adresse. Die neue Adresse erhält
+den Bestätigungslink (Token wie oben, 30 Minuten gültig), die alte einen Hinweis
+mit Handlungsanweisung (Passwort ändern/Administrator kontaktieren). Das Profil
+zeigt „Bestätigung an … ausstehend“.
+
+Eine weitere Anfrage ersetzt ausstehende Adresse und Token; der alte Link wird
+ungültig. „Änderung verwerfen“ (`POST /account/security/email-change/discard`)
+löscht die ausstehende Adresse samt Link (Audit `EMAIL_CHANGE_DISCARDED`). Ein
+Reset oder Profil-Passwortwechsel verwirft sie ebenfalls, damit eine übernommene
+Sitzung keinen späteren Wechsel vorbereiten kann.
+
+Der vorhandene `/verify-email`-Flow übernimmt per POST die neue Adresse als
+bestätigte `recovery_email`, leert die Pending- und Token-Felder, verwirft offene
+Reset-Links, schreibt `EMAIL_CHANGED` ins Audit-Log und sendet einen zweiten
+Hinweis an die alte Adresse. Mailfehler rollen die Änderung zurück.
 
 ### Lokale Demo mit Mailpit
 
@@ -142,20 +197,20 @@ im Produktionsprofil. SPF/DKIM/DMARC beim Mailanbieter einrichten, Zustellfehler
 Recovery-Tokens nicht protokolliert werden. Links und Testpostfächer enthalten
 Anmeldegeheimnisse und dürfen nicht geteilt werden.
 
-Dies ist kein vollständiger Identity-Provider: MFA, Prüfung gegen bekannte
-kompromittierte Passwörter und ein abgesicherter E-Mail-Wechsel fehlen weiterhin.
-Die bisherige Registrierungs-Passwortregel ist unverändert; die neue
-15-Zeichen-Regel gilt zunächst für Passwort-Resets.
+Dies ist kein vollständiger Identity-Provider: MFA und eine Prüfung gegen bekannte
+kompromittierte Passwörter fehlen weiterhin.
 
 ## Registrierung und CSRF-Schutz
 
 Die Weboberfläche bündelt Anmeldung und Registrierung unter `/login`. Alte Links
 auf `GET /register` leiten zu `/login?mode=register` weiter. Die Formulare senden
-weiterhin getrennt an `POST /login` bzw. `POST /register`.
+weiterhin getrennt an `POST /login` bzw. `POST /register`. Der Hinweis auf den
+Demo-Admin wird serverseitig ausgeblendet, sobald das Profil `prod` aktiv ist
+(auch zusammen mit anderen Profilen).
 
 Die öffentliche Web- und API-Registrierung legt ausschließlich `USER`-Konten an.
-Die API akzeptiert `username` (3 bis 50 Zeichen) und `password` (mindestens
-8 Zeichen, mit Großbuchstaben, Kleinbuchstaben und Ziffer). Ein zusätzlich
+Die API akzeptiert `username` (3 bis 50 Zeichen) und `password` nach der
+[einheitlichen Passwortregel](#einheitliche-passwortregel). Ein zusätzlich
 mitgesendetes `role`-Feld wird ignoriert; Rollenänderungen erfolgen nur über
 die geschützte Admin-Benutzerverwaltung.
 

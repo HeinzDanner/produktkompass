@@ -35,6 +35,7 @@ build/
 ### Local env / secrets ###
 .env
 .env.*
+!.env.example
 *.key
 *.pem
 
@@ -63,3 +64,6 @@ hs_err_pid*
 
 ### Maven / Gradle wrapper metadata ###
 .mvn/wrapper/*.jar
+
+### Local drafts (never commit) ###
+readme-entwurf/

@@ -4,6 +4,7 @@ import de.heinzdanner.produktkompass.cart.CartSearchPreferences;
 import de.heinzdanner.produktkompass.cart.CartTagCatalog;
 import de.heinzdanner.produktkompass.retailer.RetailerShoppingListService;
 import de.heinzdanner.produktkompass.user.AppUserRepository;
+import de.heinzdanner.produktkompass.user.Role;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,12 +12,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Personal profile page. The e-mail form still posts to {@code /account/security/email}
- * (rate limited, password confirmation); every action here redirects to the fixed {@code /account} route.
+ * Personal profile page. Security forms post to the rate-limited routes in {@code AccountRecoveryController};
+ * every action redirects to a fixed {@code /account} route. Only a read-only {@link AccountView} reaches the
+ * template, never the entity with its password hash and tokens.
  */
 @Controller
 public class AccountController {
@@ -35,14 +38,16 @@ public class AccountController {
     }
 
     public record PreferenceView(String key, String name, String source) {}
+    public record AccountView(String username, Role role, LocalDateTime createdAt) {}
 
     @GetMapping("/account")
     public String account(Principal principal, Model model) {
         String username = principal.getName();
         var user = users.findByUsername(username).orElseThrow();
-        model.addAttribute("account", user);
+        model.addAttribute("account", new AccountView(user.getUsername(), user.getRole(), user.getCreatedAt()));
         model.addAttribute("email", user.getRecoveryEmail());
         model.addAttribute("verified", user.isRecoveryEmailVerified());
+        model.addAttribute("pendingEmail", user.getPendingRecoveryEmail());
         model.addAttribute("shoppingLists", shoppingLists.lists(username));
 
         var saved = preferences.load(username);

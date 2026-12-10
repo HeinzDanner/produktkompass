@@ -67,6 +67,23 @@ public class RecoveryMailService {
                         + "und sichere dein E-Mail-Konto.");
     }
 
+    public void sendEmailChangeRequested(String email) {
+        sendEmailChangeNotice(email, "ProduktKompass: E-Mail-Änderung angefordert",
+                "Eine Änderung deiner bestätigten E-Mail-Adresse wurde angefordert. "
+                        + "Bis zur Bestätigung der neuen Adresse bleibt diese Adresse gültig.");
+    }
+
+    public void sendEmailChanged(String email) {
+        sendEmailChangeNotice(email, "ProduktKompass: E-Mail-Adresse geändert",
+                "Deine bestätigte E-Mail-Adresse wurde geändert. Diese bisherige Adresse ist nicht mehr gültig.");
+    }
+
+    private void sendEmailChangeNotice(String email, String subject, String text) {
+        send(email, subject, text + "\n\nWenn du dies nicht selbst angefordert hast, ändere sofort dein Passwort "
+                + "im Profil (" + baseUrl + "/account#sicherheit) oder nutze die Passwort-Wiederherstellung ("
+                + baseUrl + "/forgot-password). Kontaktiere den Administrator, wenn du keinen Zugriff mehr hast.");
+    }
+
     private String link(String path, String token) {
         return UriComponentsBuilder.fromUriString(baseUrl).path(path).queryParam("token", token)
                 .build().encode().toUriString();

@@ -56,6 +56,9 @@ public class AppUser {
     @Column(name = "recovery_email", length = 254)
     private String recoveryEmail;
 
+    @Column(name = "pending_recovery_email", length = 254)
+    private String pendingRecoveryEmail;
+
     @Column(name = "recovery_email_verified", nullable = false)
     private boolean recoveryEmailVerified;
 
@@ -78,6 +81,7 @@ public class AppUser {
     private long credentialVersion;
 
     public String getRecoveryEmail() { return recoveryEmail; }
+    public String getPendingRecoveryEmail() { return pendingRecoveryEmail; }
     public boolean isRecoveryEmailVerified() { return recoveryEmailVerified; }
     public String getVerificationTokenHash() { return verificationTokenHash; }
     public LocalDateTime getVerificationExpiresAt() { return verificationExpiresAt; }
@@ -94,7 +98,28 @@ public class AppUser {
         verificationSentAt = sentAt;
     }
 
+    public void requestRecoveryEmailChange(String email, String hash, LocalDateTime expiresAt, LocalDateTime sentAt) {
+        pendingRecoveryEmail = email;
+        verificationTokenHash = hash;
+        verificationExpiresAt = expiresAt;
+        verificationSentAt = sentAt;
+    }
+
+    public boolean discardRecoveryEmailChange() {
+        if (pendingRecoveryEmail == null) return false;
+        pendingRecoveryEmail = null;
+        verificationTokenHash = null;
+        verificationExpiresAt = null;
+        return true;
+    }
+
     public void confirmRecoveryEmail() {
+        if (pendingRecoveryEmail != null) {
+            recoveryEmail = pendingRecoveryEmail;
+            pendingRecoveryEmail = null;
+            resetTokenHash = null;
+            resetExpiresAt = null;
+        }
         recoveryEmailVerified = true;
         verificationTokenHash = null;
         verificationExpiresAt = null;
@@ -112,6 +137,12 @@ public class AppUser {
         resetExpiresAt = null;
         failedLoginAttempts = 0;
         lockedUntil = null;
+        // A recovered account must not retain an address change requested by a compromised session.
+        if (pendingRecoveryEmail != null) {
+            pendingRecoveryEmail = null;
+            verificationTokenHash = null;
+            verificationExpiresAt = null;
+        }
     }
 
     @ManyToMany(fetch = FetchType.LAZY)

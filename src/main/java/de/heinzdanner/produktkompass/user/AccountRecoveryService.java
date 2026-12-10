@@ -1,6 +1,9 @@
 package de.heinzdanner.produktkompass.user;
 
 import de.heinzdanner.produktkompass.audit.AuditLogService;
+import de.heinzdanner.produktkompass.validation.PasswordPolicy;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,6 +21,7 @@ import java.util.HexFormat;
 @Service
 @Transactional
 public class AccountRecoveryService {
+    private static final String INVALID_EMAIL = "Bitte eine gültige E-Mail-Adresse angeben.";
     private final AppUserRepository users;
     private final PasswordEncoder passwords;
     private final RecoveryMailService mail;
@@ -34,22 +38,60 @@ public class AccountRecoveryService {
 
     public void requestVerification(String username, String rawPassword, String email) {
         var user = users.findByUsernameForUpdate(username).orElseThrow();
-        if (!user.isEnabled() || user.isCurrentlyLocked() || !passwords.matches(rawPassword, user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwortbestätigung nicht erfolgreich.");
-        }
+        requireCurrentPassword(user, rawPassword);
         if (user.isRecoveryEmailVerified()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Die bestätigte Adresse kann hier nicht geändert werden. Kontaktiere den Administrator.");
         }
-        var now = LocalDateTime.now();
-        if (user.getVerificationSentAt() != null && user.getVerificationSentAt().plusMinutes(1).isAfter(now)) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "Bitte mindestens eine Minute bis zur nächsten Bestätigungsnachricht warten.");
-        }
+        var now = requireVerificationCooldown(user);
         String token = newToken();
-        String normalized = email.trim();
+        String normalized = normalizeEmail(email);
         user.requestEmailVerification(normalized, hash(token), now.plusMinutes(30), now);
         mail.sendVerification(normalized, token);
+    }
+
+    public void changePassword(String username, String currentPassword, String newPassword, String confirmPassword) {
+        var user = users.findByUsernameForUpdate(username).orElseThrow();
+        requireCurrentPassword(user, currentPassword);
+        requireResetPassword(newPassword);
+        if (!newPassword.equals(confirmPassword)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Die Passwörter stimmen nicht überein.");
+        }
+        if (passwords.matches(newPassword, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Das neue Passwort muss sich vom aktuellen Passwort unterscheiden.");
+        }
+        user.completePasswordReset(passwords.encode(newPassword));
+        audit.logAction("AppUser", user.getId(), "PASSWORD_CHANGED",
+                "Passwort im Profil geändert; bisherige Sitzungen widerrufen.");
+        if (user.isRecoveryEmailVerified()) mail.sendPasswordChanged(user.getRecoveryEmail());
+    }
+
+    public void requestEmailChange(String username, String rawPassword, String email) {
+        var user = users.findByUsernameForUpdate(username).orElseThrow();
+        requireCurrentPassword(user, rawPassword);
+        if (!user.isRecoveryEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Bestätige zuerst deine bisherige E-Mail-Adresse.");
+        }
+        String normalized = normalizeEmail(email);
+        if (normalized.equalsIgnoreCase(user.getRecoveryEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Die neue E-Mail-Adresse muss sich von der bestätigten Adresse unterscheiden.");
+        }
+        var now = requireVerificationCooldown(user);
+        String token = newToken();
+        user.requestRecoveryEmailChange(normalized, hash(token), now.plusMinutes(30), now);
+        mail.sendVerification(normalized, token);
+        mail.sendEmailChangeRequested(user.getRecoveryEmail());
+    }
+
+    public void discardEmailChange(String username) {
+        var user = users.findByUsernameForUpdate(username).orElseThrow();
+        if (user.discardRecoveryEmailChange()) {
+            audit.logAction("AppUser", user.getId(), "EMAIL_CHANGE_DISCARDED",
+                    "Ausstehende Änderung der Wiederherstellungsadresse verworfen.");
+        }
     }
 
     public void verifyEmail(String token) {
@@ -61,8 +103,14 @@ public class AccountRecoveryService {
                 || !user.getVerificationExpiresAt().isAfter(LocalDateTime.now())) {
             throw invalidToken();
         }
+        String oldEmail = user.getPendingRecoveryEmail() == null ? null : user.getRecoveryEmail();
         user.confirmRecoveryEmail();
-        audit.logAction("AppUser", user.getId(), "EMAIL_VERIFIED", "Wiederherstellungsadresse bestätigt.");
+        if (oldEmail == null) {
+            audit.logAction("AppUser", user.getId(), "EMAIL_VERIFIED", "Wiederherstellungsadresse bestätigt.");
+        } else {
+            audit.logAction("AppUser", user.getId(), "EMAIL_CHANGED", "Wiederherstellungsadresse geändert.");
+            mail.sendEmailChanged(oldEmail);
+        }
     }
 
     public void requestPasswordReset(String username) {
@@ -92,11 +140,41 @@ public class AccountRecoveryService {
     }
 
     public static void requireResetPassword(String password) {
-        if (password == null || password.isBlank() || password.codePointCount(0, password.length()) < 15
-                || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Das neue Passwort braucht mindestens 15 Zeichen und darf höchstens 72 UTF-8-Bytes haben.");
+        PasswordPolicy.require(password);
+    }
+
+    private void requireCurrentPassword(AppUser user, String rawPassword) {
+        if (!user.isEnabled() || user.isCurrentlyLocked() || rawPassword == null
+                || rawPassword.getBytes(StandardCharsets.UTF_8).length > 72
+                || !passwords.matches(rawPassword, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwortbestätigung nicht erfolgreich.");
         }
+    }
+
+    private LocalDateTime requireVerificationCooldown(AppUser user) {
+        var now = LocalDateTime.now();
+        if (user.getVerificationSentAt() != null && user.getVerificationSentAt().plusMinutes(1).isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Bitte mindestens eine Minute bis zur nächsten Bestätigungsnachricht warten.");
+        }
+        return now;
+    }
+
+    private String normalizeEmail(String email) {
+        if (email == null || email.isBlank() || email.length() > 254 || email.contains("\r") || email.contains("\n")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_EMAIL);
+        }
+        String normalized = email.trim();
+        try {
+            var address = new InternetAddress(normalized, true);
+            address.validate();
+            if (!normalized.equals(address.getAddress())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_EMAIL);
+            }
+        } catch (AddressException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_EMAIL);
+        }
+        return normalized;
     }
 
     private String newToken() {

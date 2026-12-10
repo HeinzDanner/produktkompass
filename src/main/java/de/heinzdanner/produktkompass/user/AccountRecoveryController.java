@@ -1,5 +1,6 @@
 package de.heinzdanner.produktkompass.user;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -11,6 +12,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -60,6 +63,54 @@ public class AccountRecoveryController {
         }
         recovery.requestVerification(principal.getName(), request.password(), request.email());
         return "redirect:/account?sent";
+    }
+
+    /**
+     * Changing an already verified address. Errors are flashed as a single message (never the password)
+     * and every outcome redirects to the fixed {@code /account#sicherheit} route.
+     */
+    @PostMapping("/account/security/email-change")
+    public String emailChange(Principal principal, @RequestParam(defaultValue = "") String email,
+                              @RequestParam(defaultValue = "") String password, RedirectAttributes redirect) {
+        if (performSecurityAction(() -> recovery.requestEmailChange(principal.getName(), password, email), redirect)) {
+            redirect.addFlashAttribute("securitySuccess", "Bestätigungsnachricht versendet. Prüfe dein E-Mail-Postfach.");
+        }
+        return "redirect:/account#sicherheit";
+    }
+
+    @PostMapping("/account/security/email-change/discard")
+    public String discardEmailChange(Principal principal, RedirectAttributes redirect) {
+        recovery.discardEmailChange(principal.getName());
+        redirect.addFlashAttribute("securitySuccess", "Ausstehende Adressänderung verworfen.");
+        return "redirect:/account#sicherheit";
+    }
+
+    @PostMapping("/account/password")
+    public String password(Principal principal, @RequestParam(defaultValue = "") String currentPassword,
+                           @RequestParam(defaultValue = "") String newPassword,
+                           @RequestParam(defaultValue = "") String confirmPassword,
+                           RedirectAttributes redirect, HttpServletRequest request, HttpServletResponse response) {
+        if (!performSecurityAction(() -> recovery.changePassword(principal.getName(), currentPassword,
+                newPassword, confirmPassword), redirect)) {
+            return "redirect:/account#sicherheit";
+        }
+        new SecurityContextLogoutHandler().logout(request, response,
+                SecurityContextHolder.getContext().getAuthentication());
+        return "redirect:/login?passwordChanged";
+    }
+
+    private boolean performSecurityAction(Runnable action, RedirectAttributes redirect) {
+        try {
+            action.run();
+            return true;
+        } catch (ResponseStatusException exception) {
+            redirect.addFlashAttribute("securityError", exception.getReason());
+        } catch (RecoveryMailService.DeliveryException exception) {
+            LOG.error("Konto-Recovery: E-Mail-Zustellung fehlgeschlagen.");
+            redirect.addFlashAttribute("securityError",
+                    "E-Mail-Versand ist derzeit nicht verfügbar. Bitte später erneut versuchen.");
+        }
+        return false;
     }
 
     @GetMapping("/forgot-password")
