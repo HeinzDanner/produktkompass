@@ -56,6 +56,7 @@ class SecurityRateLimitIntegrationTest {
                             .with(req -> { req.setRemoteAddr("192.0.2.2"); return req; }))
                     .andExpect(status().isForbidden());
         }
+
         mvc.perform(post("/register").with(req -> { req.setRemoteAddr("192.0.2.2"); return req; }))
                 .andExpect(status().isTooManyRequests());
         for (int i = 0; i < 10; i++) {
@@ -65,5 +66,21 @@ class SecurityRateLimitIntegrationTest {
         }
         mvc.perform(post("/products/999/report").with(req -> { req.setRemoteAddr("192.0.2.3"); return req; }))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void profilePasswordAndEmailChangesAreLimitedBeforeCsrf() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/account/password").with(req -> { req.setRemoteAddr("192.0.2.40"); return req; }))
+                    .andExpect(status().isForbidden());
+            mvc.perform(post(i % 2 == 0 ? "/account/security/email" : "/account/security/email-change")
+                            .with(req -> { req.setRemoteAddr("192.0.2.41"); return req; }))
+                    .andExpect(status().isForbidden());
+        }
+        for (String path : new String[]{"/account/password", "/account/security/email-change"}) {
+            String address = path.equals("/account/password") ? "192.0.2.40" : "192.0.2.41";
+            mvc.perform(post(path).with(req -> { req.setRemoteAddr(address); return req; }))
+                    .andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+        }
     }
 }

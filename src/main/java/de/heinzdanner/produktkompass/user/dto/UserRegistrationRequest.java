@@ -1,7 +1,7 @@
 package de.heinzdanner.produktkompass.user.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
+import de.heinzdanner.produktkompass.validation.StrongPassword;
 import jakarta.validation.constraints.Size;
 
 public record UserRegistrationRequest(
@@ -9,8 +9,7 @@ public record UserRegistrationRequest(
         @Size(min = 3, max = 50)
         String username,
 
-        @NotBlank
-        @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$")
+        @StrongPassword
         String password
 ) {
 }

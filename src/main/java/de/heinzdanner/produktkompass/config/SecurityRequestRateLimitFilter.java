@@ -20,7 +20,8 @@ public class SecurityRequestRateLimitFilter extends OncePerRequestFilter {
         REPORT(10, Duration.ofMinutes(15)),
         RECOVERY_REQUEST(5, Duration.ofMinutes(15)),
         RECOVERY_TOKEN(10, Duration.ofMinutes(1)),
-        RECOVERY_EMAIL(5, Duration.ofMinutes(15));
+        RECOVERY_EMAIL(5, Duration.ofMinutes(15)),
+        PASSWORD_CHANGE(5, Duration.ofMinutes(15));
 
         private final int limit;
         private final long windowMillis;
@@ -86,7 +87,10 @@ public class SecurityRequestRateLimitFilter extends OncePerRequestFilter {
             if (path.matches("/products/[^/]+/report")) return Operation.REPORT;
             if (path.equals("/forgot-password")) return Operation.RECOVERY_REQUEST;
             if (path.equals("/reset-password") || path.equals("/verify-email")) return Operation.RECOVERY_TOKEN;
-            if (path.equals("/account/security/email")) return Operation.RECOVERY_EMAIL;
+            if (path.equals("/account/security/email") || path.equals("/account/security/email-change")) {
+                return Operation.RECOVERY_EMAIL;
+            }
+            if (path.equals("/account/password")) return Operation.PASSWORD_CHANGE;
         }
         String authorization = request.getHeader("Authorization");
         if (path.startsWith("/api/") && authorization != null

@@ -66,11 +66,11 @@ class AppUserServiceTest {
     @Test
     void registerUserTrimsAndCollapsesWhitespaceInUsername() {
         when(appUserRepository.findByUsername("max mustermann")).thenReturn(Optional.empty());
-        when(passwordEncoder.encode("Passwort1")).thenReturn("encoded");
+        when(passwordEncoder.encode("a long test passphrase")).thenReturn("encoded");
         when(appUserRepository.save(org.mockito.ArgumentMatchers.any(AppUser.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        AppUser result = appUserService.registerUser("  max   mustermann  ", "Passwort1", Role.USER);
+        AppUser result = appUserService.registerUser("  max   mustermann  ", "a long test passphrase", Role.USER);
 
         assertThat(result.getUsername()).isEqualTo("max mustermann");
     }
@@ -80,7 +80,7 @@ class AppUserServiceTest {
         when(appUserRepository.findByUsername("max")).thenReturn(Optional.of(new AppUser("max", "pw", Role.USER)));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> appUserService.registerUser("max", "Passwort1", Role.USER))
+                        () -> appUserService.registerUser("max", "a long test passphrase", Role.USER))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("bereits vergeben");
     }

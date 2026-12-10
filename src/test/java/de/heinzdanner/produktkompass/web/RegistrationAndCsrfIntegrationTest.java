@@ -7,6 +7,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -31,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@ExtendWith(OutputCaptureExtension.class)
 class RegistrationAndCsrfIntegrationTest {
 
     @Autowired
@@ -78,9 +82,55 @@ class RegistrationAndCsrfIntegrationTest {
     }
 
     @Test
+    void webAndApiShareStrongerPasswordPolicyAndNeverEchoRejectedPasswords(CapturedOutput output) throws Exception {
+        for (String password : new String[]{"OldRule1", "x".repeat(14), "ä".repeat(37), " ".repeat(15)}) {
+            String username = "policy-" + UUID.randomUUID();
+            var api = mockMvc.perform(post("/api/v1/users/register").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.password").value(
+                            de.heinzdanner.produktkompass.validation.PasswordPolicy.MESSAGE)).andReturn();
+            assertThat(api.getResponse().getContentAsString()).doesNotContain(password);
+            var web = mockMvc.perform(post("/register").with(csrf())
+                            .param("username", username).param("password", password).param("confirmPassword", password))
+                    .andExpect(status().isOk()).andReturn();
+            assertThat(web.getResponse().getContentAsString()).contains("mindestens 15 Zeichen", "72 UTF-8-Bytes");
+            if (!password.isBlank()) assertThat(web.getResponse().getContentAsString()).doesNotContain(password);
+            var form = (ProductWebController.RegistrationForm) web.getModelAndView().getModel().get("registrationRequest");
+            assertThat(form.password()).isNull();
+            assertThat(form.confirmPassword()).isNull();
+            assertThat(users.findByUsername(username)).isEmpty();
+        }
+        assertThat(output).doesNotContain("OldRule1", "ä".repeat(37));
+        for (String password : new String[]{"x".repeat(15), "ä".repeat(36), "😀".repeat(15), "x".repeat(72)}) {
+            mockMvc.perform(post("/api/v1/users/register").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\":\"policy-" + UUID.randomUUID() + "\",\"password\":\"" + password + "\"}"))
+                    .andExpect(status().isOk());
+            mockMvc.perform(post("/register").with(csrf()).param("username", "policy-" + UUID.randomUUID())
+                            .param("password", password).param("confirmPassword", password))
+                    .andExpect(redirectedUrl("/login?registered"));
+        }
+    }
+
+    @Test
+    void combinedLoginOffersRegistrationWithMatchingHintAndLocalDemoNotice() throws Exception {
+        var login = mockMvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
+        assertThat(login.getResponse().getContentAsString()).contains("Demo-Admin", "admin123", "/login?mode=register");
+        var registration = mockMvc.perform(get("/login").param("mode", "register"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(registration.getResponse().getContentAsString()).contains(
+                "Mindestens 15 Zeichen", "höchstens 72 UTF-8-Bytes", "action=\"/register\"")
+                .doesNotContain("Mindestens 8 Zeichen");
+        mockMvc.perform(get("/register")).andExpect(redirectedUrl("/login?mode=register"));
+    }
+
+    @Test
     void stateChangingWebRequestsRequireCsrfEvenForAdministrators() throws Exception {
         for (String path : new String[]{"/login", "/register", "/logout", "/favorites/add/1",
                 "/tags", "/tags/1/delete", "/account/search-preferences/reset", "/account/security/email",
+                "/account/security/email-change", "/account/security/email-change/discard", "/account/password",
                 "/admin/products", "/admin/users/1/role", "/admin/users/1/unlock"}) {
             mockMvc.perform(post(path).with(user("admin").roles("ADMIN")))
                     .andExpect(status().isForbidden());
@@ -158,7 +208,7 @@ class RegistrationAndCsrfIntegrationTest {
 
     @Test
     void renderedWebFormsIncludeCsrfTokens() throws Exception {
-        for (String path : new String[]{"/products", "/products/1", "/collections",
+        for (String path : new String[]{"/login?mode=register", "/products", "/products/1", "/collections",
                 "/collections/tags", "/account", "/admin", "/admin/users", "/admin/products/1/edit"}) {
             MvcResult result = mockMvc.perform(get(path).with(user("admin").roles("ADMIN")))
                     .andExpect(status().isOk())

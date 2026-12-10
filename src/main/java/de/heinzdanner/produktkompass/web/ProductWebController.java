@@ -20,6 +20,8 @@ import de.heinzdanner.produktkompass.usertag.UserTag;
 import de.heinzdanner.produktkompass.usertag.UserTagService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -53,6 +55,7 @@ public class ProductWebController {
     private final CompanyService companyService;
     private final UserTagService userTagService;
     private final CartTagCatalog cartTags;
+    private final Environment environment;
 
     public ProductWebController(ProductService productService,
                                AppUserService appUserService,
@@ -60,7 +63,7 @@ public class ProductWebController {
                                CategoryService categoryService,
                                CompanyService companyService,
                                UserTagService userTagService,
-                               CartTagCatalog cartTags) {
+                               CartTagCatalog cartTags, Environment environment) {
         this.productService = productService;
         this.appUserService = appUserService;
         this.brandService = brandService;
@@ -68,6 +71,12 @@ public class ProductWebController {
         this.companyService = companyService;
         this.userTagService = userTagService;
         this.cartTags = cartTags;
+        this.environment = environment;
+    }
+
+    @ModelAttribute("showDemoAdmin")
+    public boolean showDemoAdmin() {
+        return !environment.acceptsProfiles(Profiles.of("prod"));
     }
 
     @GetMapping("/")
@@ -307,6 +316,18 @@ public class ProductWebController {
             }
         }
 
+        // Rebuild errors without rejected password values before rendering the form.
+        var clean = new org.springframework.validation.BeanPropertyBindingResult(
+                new RegistrationForm(registrationForm.username(), null, null), "registrationRequest");
+        for (var error : bindingResult.getAllErrors()) {
+            if (error instanceof org.springframework.validation.FieldError field) {
+                clean.rejectValue(field.getField(), field.getCode(), field.getDefaultMessage());
+            } else {
+                clean.reject(error.getCode(), error.getDefaultMessage());
+            }
+        }
+        model.addAttribute("registrationRequest", clean.getTarget());
+        model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "registrationRequest", clean);
         model.addAttribute("showRegistration", true);
         return "login";
     }
@@ -364,11 +385,7 @@ public class ProductWebController {
             @jakarta.validation.constraints.Size(min = 3, max = 50, message = "Der Benutzername muss zwischen 3 und 50 Zeichen lang sein.")
             String username,
 
-            @jakarta.validation.constraints.NotBlank(message = "Das Passwort darf nicht leer sein.")
-            @jakarta.validation.constraints.Pattern(
-                    regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$",
-                    message = "Das Passwort muss mindestens 8 Zeichen lang sein und Groß-, Kleinbuchstaben sowie eine Ziffer enthalten."
-            )
+            @de.heinzdanner.produktkompass.validation.StrongPassword
             String password,
 
             @jakarta.validation.constraints.NotBlank(message = "Bitte bestätige das Passwort.")

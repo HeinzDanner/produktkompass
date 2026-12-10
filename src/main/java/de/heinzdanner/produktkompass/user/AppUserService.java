@@ -221,6 +221,7 @@ public class AppUserService implements UserDetailsService {
 
     @Transactional
     public AppUser registerUser(String username, String rawPassword, Role role) {
+        AccountRecoveryService.requireResetPassword(rawPassword);
         String normalizedUsername = normalizeUsername(username);
         if (appUserRepository.findByUsername(normalizedUsername).isPresent()) {
             throw new IllegalArgumentException("Dieser Benutzername ist bereits vergeben. Bitte wähle einen anderen.");
