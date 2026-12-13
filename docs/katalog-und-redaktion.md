@@ -71,8 +71,9 @@ gemeinsam; die Controller leiten die Herkunft nicht aus den Treffern ab.
 Der Admin-Bereich unter `/admin` (Rolle `ADMIN` oder `EDITOR`) ist auf
 eigene Seiten aufgeteilt. Eine gemeinsame Unternavigation
 (`fragments/admin-nav.html`) verbindet Übersicht, Produkte, Marken,
-Unternehmen, Kategorien, Quellen, Meldungen, OFF-Zuordnung, Händlerkataloge,
-Benutzer und Audit-Log; der aktive Eintrag trägt `aria-current="page"`.
+Unternehmen, Kategorien, Quellen, Meldungen, OFF-Zuordnung, OFF-Labels,
+Händlerkataloge, Benutzer und Audit-Log; der aktive Eintrag trägt
+`aria-current="page"`.
 „Benutzer“ erscheint nur für `ADMIN`, nicht für `EDITOR`.
 
 - **Übersicht `/admin`:** Kacheln mit Kennzahlen – Produkte gesamt, ohne Marke,
@@ -150,6 +151,52 @@ und keine automatische Entfernung von Zuordnungen.
 Die gemeinsame Prüfung gilt auch für API-Löschwege (HTTP 409 bei Verwendung).
 Verwendungskontrolle, Löschung und Audit-Eintrag laufen in einer Transaktion;
 eine Zeilensperre verhindert neue gleichzeitige Verweise während des Löschens.
+
+### OFF-Labels und OFF-Kategorien pflegen (Tabellenseiten)
+
+`/admin/off-labels` und `/admin/category-mappings` (ADMIN und EDITOR) nutzen
+dasselbe Tabellenlayout (`fragments/admin-batch.html`, CSS `.admin-batch-table`):
+Begriff, Anzahl Produkte, Auswahl. Jede Auswahl hat ein eigenes (visuell
+verstecktes) `<label>`. Pro Seite gibt es ein Formular mit „Änderungen speichern“;
+Suche, Filter, Sortierung und Seite bleiben per GET und nach dem Speichern
+erhalten (fester Redirect auf die jeweilige Seite). Alles funktioniert ohne
+JavaScript.
+
+Jede Zeile sendet den beim Laden angezeigten Wert als verstecktes Feld mit.
+Der Server übernimmt nur Zeilen, deren Auswahl davon abweicht. Stimmt der
+angezeigte Wert nicht mehr mit dem aktuellen Datenbankwert überein, hat jemand
+die Zeile inzwischen geändert: Sie wird übersprungen, und es erscheint
+„n Zeilen wurden inzwischen von jemand anderem geändert und nicht gespeichert.“
+Jede übernommene Änderung landet im Audit-Log. Unvollständige Zeilen, unbekannte
+IDs und ungültige Werte liefern HTTP 400.
+
+**OFF-Labels:** Die Tag-Suche (Katalog für Gäste und Angemeldete, Einkaufsliste)
+bietet nur sichtbare OFF-Labels an. Migration V35 ergänzt
+`off_labels.visibility` (`AUTO`, `SHOW`, `HIDE`; Standard `AUTO`).
+`AUTO` zeigt ein Label, wenn es bei mindestens
+`produktkompass.off-labels.min-products` Produkten (Standard 3) vorkommt und nicht
+technisch ist. „Immer zeigen“ (`SHOW`) und „Immer ausblenden“ (`HIDE`)
+übersteuern die Automatik. Technische Labels erkennt `TechnicalOffLabels` mit
+einfachen String-Prüfungen (keine regulären Ausdrücke): Recycling-Codes wie
+`01-pet`/`05 PP`, Materialkürzel, Grüner Punkt/Point Vert/Triman, Gelber Sack,
+ISO-Normen, HACCP, EAC, Nutri-Score-Marker, FSC-Lizenznummern (`fsc-c…`) und
+Bio-Kontrollstellen-Codes (`de-oko-001`). Die Liste wurde aus den lokal
+importierten Labels abgeleitet und ist erweiterbar. Labels, die bereits als
+Produktlabel, Milch oder Nutri-Score angeboten werden, erscheinen nicht auf der
+Seite. Filter: alle, sichtbar, ausgeblendet, technisch.
+Bereits gespeicherte oder in der URL gewählte Labels bleiben auflösbar und
+werden weiter als gewählt angezeigt, auch wenn sie inzwischen ausgeblendet sind.
+
+Die Produktanzahl entsteht über eine gruppierte COUNT-Abfrage auf
+`product_off_labels`, ohne Produkte zu laden. Sie läuft bei jedem Katalogaufruf
+(auch für Gäste). Bei der aktuellen Katalogröße ist das unkritisch; wächst der
+Katalog deutlich, wäre ein kleiner Cache sinnvoll, der bei OFF-Import und bei
+Änderung der Sichtbarkeit verworfen wird.
+
+**OFF-Kategorien:** Spalten OFF-Begriff, Anzahl Produkte und Katalogkategorie.
+Sortierung nach Name oder nach Anzahl Produkte (`sort=PRODUCTS`), damit häufige
+Begriffe zuerst zugeordnet werden können. Validierung und Audit entsprechen der
+bisherigen Einzelzuordnung.
 
 Der gemeinsame `AuditLogService` ermittelt den Bearbeiter aus der authentifizierten
 Spring-Security-Sitzung bzw. API-Anmeldung, nicht aus Formulareingaben. Ohne

@@ -261,6 +261,26 @@ public final class OpenFoodFactsTags {
         return label == null ? Set.of() : LABEL_EQUIVALENTS.getOrDefault(label, Set.of());
     }
 
+    /** OFF label tags offered in the tag search as the combined "Milch (einschließlich Spuren)" tag. */
+    public static final Set<String> MILK_LABEL_TAGS = Set.of("en:milk", "en:contains-milk", "en:contains-milch",
+            "de:milch", "de:enthalt-milch", "de:enthält-milch", "de:enthaelt-milch",
+            "fr:enthalt-milch", "fr:enthält-milch", "fr:contains-milk", "fr:contains-milch");
+
+    private static final String NUTRI_SCORE_GRADE_TAG = "en:nutriscore-grade-";
+
+    /**
+     * Whether the tag search offers this OFF label under an app tag (product label, milk, Nutri-Score grade)
+     * instead of as a separate OFF tag; such labels are not subject to the OFF label visibility.
+     */
+    public static boolean isCatalogAlias(String canonicalTag) {
+        if (canonicalTag == null) return false;
+        String raw = canonicalTag.trim().toLowerCase(Locale.ROOT);
+        if (MILK_LABEL_TAGS.contains(raw)) return true;
+        if (raw.startsWith(NUTRI_SCORE_GRADE_TAG)
+                && nutriScoreGrade(raw.substring(NUTRI_SCORE_GRADE_TAG.length())) != null) return true;
+        return LABEL_EQUIVALENTS.values().stream().anyMatch(tags -> tags.contains(raw));
+    }
+
     /** Editorial label categories that known OFF label tags correspond to (still OFF claims, not editorial data). */
     public static Set<ProductLabel> equivalentProductLabels(List<Tag> labels) {
         Set<ProductLabel> result = EnumSet.noneOf(ProductLabel.class);

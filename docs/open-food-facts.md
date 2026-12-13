@@ -271,6 +271,9 @@ Die Detail-API ergänzt `openFoodFactsData.catalogLabels` um stabile `id`,
 die bisherigen Rohfelder und normalisierten Listen bleiben kompatibel.
 `GET /api/v1/products/off-labels?page=0&size=20` liefert den vollständigen
 Quellenkatalog alphabetisch nach exaktem Tag paginiert (`size`: 1–50).
+Welche Labels die Tag-Suche als eigene Option anbietet, steuert
+`off_labels.visibility` (V35) mit der Admin-Seite `/admin/off-labels`; siehe
+`docs/katalog-und-redaktion.md`. Der Quellenkatalog der API bleibt vollständig.
 
 Katalog-, Favoriten-, Marken-, Unternehmens- und Ähnlichkeitskarten zeigen
 standardmäßig höchstens drei ausgewählte

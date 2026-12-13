@@ -14,9 +14,14 @@ final class AdminListLinks {
     }
 
     static String pageUrl(String path, Map<String, String> filters, int page) {
+        return url(path, withPage(filters, page));
+    }
+
+    /** Filters plus page, e.g. as hidden fields of a POST form that redirects back to the same list page. */
+    static Map<String, String> withPage(Map<String, String> filters, int page) {
         Map<String, String> parameters = new LinkedHashMap<>(filters);
         parameters.put("page", String.valueOf(Math.max(0, page)));
-        return url(path, parameters);
+        return parameters;
     }
 
     static Map<String, String> productFilters(AdminProductFilter filter) {

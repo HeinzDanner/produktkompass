@@ -30,7 +30,8 @@ class CartPreferencesFlowTest {
         when(repository.lockOwner("max")).thenReturn(Optional.of(7L));
         when(offLabels.findAllByNormalizedTagIn(any())).thenReturn(List.of());
         when(personalTags.getTagOptionsForUser("max")).thenReturn(List.of());
-        var catalog = new CartTagCatalog(offLabels, personalTags);
+        var catalog = new CartTagCatalog(offLabels, mock(de.heinzdanner.produktkompass.product.OffLabelService.class),
+                personalTags);
         preferences = new CartSearchPreferences(repository, catalog);
         controller = new CartController(mock(CartService.class), search, preferences,
                 mock(AppUserService.class), mock(CategoryService.class), mock(MealieClient.class),

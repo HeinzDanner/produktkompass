@@ -66,10 +66,12 @@ class OffCategoryMappingIntegrationTest {
     void editorCanAssignReassignAndRemoveWithAuditAndImmediateSearchEffect() throws Exception {
         var custom = categories.saveAndFlush(new Category("Mapping test category", null));
         var other = categories.saveAndFlush(new Category("Mapping other category", null));
+        Long previous = null;
         for (Long target : new Long[]{custom.getId(), other.getId(), null}) {
-            mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
-                            .param("value", "mapping:custom").param("categoryId", target == null ? "" : target.toString()))
-                    .andExpect(status().is3xxRedirection());
+            mvc.perform(assign("mapping:custom", previous, target))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(flash().attribute("adminSuccess", "1 Änderung gespeichert."));
+            previous = target;
             mvc.perform(get("/api/v1/products/search").param("categoryId", other.getId().toString())
                             .param("name", imported.getName()))
                     .andExpect(status().isOk())
@@ -83,7 +85,69 @@ class OffCategoryMappingIntegrationTest {
         String html = mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
                         .param("query", "mapping:custom"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("mapping:custom (OFF)", "Nicht zugeordnet", "_csrf");
+        assertThat(html).contains(">mapping:custom</td>", "Nicht zugeordnet", "_csrf", "Änderungen speichern",
+                        "<th scope=\"col\" class=\"col-count\">Anzahl Produkte</th>", "Katalogkategorie für mapping:custom")
+                .doesNotContain("(OFF)");
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder assign(
+            String value, Long original, Long target) {
+        var request = post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
+                .param("rows[0].value", value).param("rows[0].categoryId", target == null ? "" : target.toString());
+        return original == null ? request : request.param("rows[0].original", original.toString());
+    }
+
+    @Test
+    void batchSavesOnlyChangedRowsAndSkipsRowsChangedByOthers() throws Exception {
+        imported.getOpenFoodFactsData().setCategories(null);
+        imported.getOpenFoodFactsData().setCategoryTags("batch:a,batch:b,batch:c");
+        products.saveAndFlush(imported);
+        var other = categories.saveAndFlush(new Category("Mapping batch category", null));
+        mvc.perform(assign("batch:c", null, other.getId())).andExpect(status().is3xxRedirection());
+        long auditBefore = audit.count();
+
+        mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
+                        .param("rows[0].value", "batch:a").param("rows[0].categoryId", "")
+                        .param("rows[1].value", "batch:b").param("rows[1].categoryId", chocolate.getId().toString())
+                        .param("rows[2].value", "batch:c").param("rows[2].categoryId", chocolate.getId().toString())
+                        .param("query", "batch:").param("sort", "PRODUCTS").param("page", "0"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/category-mappings?query=batch%3A&sort=PRODUCTS&page=0"))
+                .andExpect(flash().attribute("adminSuccess", "1 Änderung gespeichert."))
+                .andExpect(flash().attribute("adminError",
+                        "1 Zeile wurde inzwischen von jemand anderem geändert und nicht gespeichert."));
+
+        assertThat(audit.count()).isEqualTo(auditBefore + 1);
+        var page = mappingPage(mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
+                .param("query", "batch:")).andExpect(status().isOk()).andReturn());
+        assertThat(page.getContent()).extracting(entry -> entry.value() + "=" + entry.categoryId())
+                .containsExactly("batch:a=null", "batch:b=" + chocolate.getId(), "batch:c=" + other.getId());
+    }
+
+    @Test
+    void productsSortListsFrequentTermsFirstWithCounts() throws Exception {
+        imported.getOpenFoodFactsData().setCategories(null);
+        imported.getOpenFoodFactsData().setCategoryTags("sortcount:a,sortcount:b");
+        products.saveAndFlush(imported);
+        var second = new Product("Mapping second test", null);
+        var data = new OpenFoodFactsData(second, "89340000002", second.getName(), LocalDateTime.of(2025, 1, 1, 0, 0));
+        data.setCategoryTags("sortcount:b");
+        second.setOpenFoodFactsData(data);
+        products.saveAndFlush(second);
+
+        var byName = mappingPage(mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
+                .param("query", "sortcount:")).andExpect(status().isOk()).andReturn());
+        assertThat(byName.getContent()).extracting(entry -> entry.value() + "=" + entry.products())
+                .containsExactly("sortcount:a=1", "sortcount:b=2");
+        var result = mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
+                        .param("query", "sortcount:").param("sort", "PRODUCTS"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(mappingPage(result).getContent()).extracting(entry -> entry.value())
+                .containsExactly("sortcount:b", "sortcount:a");
+        assertThat(result.getResponse().getContentAsString())
+                .contains("name=\"sort\" value=\"PRODUCTS\"", "selected=\"selected\">Anzahl Produkte</option>");
+        mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR")).param("sort", "BOGUS"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -93,8 +157,7 @@ class OffCategoryMappingIntegrationTest {
                 .mapToObj(index -> "mappingfilter:" + String.format(java.util.Locale.ROOT, "%02d", index))
                 .collect(java.util.stream.Collectors.joining(",")));
         products.saveAndFlush(imported);
-        mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
-                        .param("value", "mappingfilter:00").param("categoryId", chocolate.getId().toString()))
+        mvc.perform(assign("mappingfilter:00", null, chocolate.getId()))
                 .andExpect(status().is3xxRedirection());
 
         var all = mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
@@ -112,19 +175,19 @@ class OffCategoryMappingIntegrationTest {
                 .extracting(entry -> entry.value()).doesNotContain("mappingfilter:00");
         assertThat(filtered.getResponse().getContentAsString())
                 .contains("unmappedOnly=true", "Nur nicht zugeordnet",
-                        "<label for=\"mapping-0\"", "<select id=\"mapping-0\"",
-                        "<label for=\"mapping-1\"", "<select id=\"mapping-1\"");
+                        "for=\"mapping-0\"", "<select id=\"mapping-0\"",
+                        "for=\"mapping-1\"", "<select id=\"mapping-1\"");
 
         var second = mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
                         .param("query", "mappingfilter:").param("unmappedOnly", "true").param("page", "1"))
                 .andExpect(status().isOk()).andReturn();
         assertThat(mappingPage(second).getContent()).hasSize(1);
         mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
-                        .param("value", mappingPage(second).getContent().getFirst().value())
-                        .param("categoryId", chocolate.getId().toString()).param("query", "mappingfilter:")
+                        .param("rows[0].value", mappingPage(second).getContent().getFirst().value())
+                        .param("rows[0].categoryId", chocolate.getId().toString()).param("query", "mappingfilter:")
                         .param("unmappedOnly", "true").param("page", "1"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/category-mappings?query=mappingfilter%3A&page=1&unmappedOnly=true"));
+                .andExpect(redirectedUrl("/admin/category-mappings?query=mappingfilter%3A&unmappedOnly=true&page=1"));
         var after = mvc.perform(get("/admin/category-mappings").with(user("editor").roles("EDITOR"))
                         .param("query", "mappingfilter:").param("unmappedOnly", "true").param("page", "1"))
                 .andExpect(status().isOk()).andReturn();
@@ -152,16 +215,20 @@ class OffCategoryMappingIntegrationTest {
         mvc.perform(get("/admin/category-mappings").with(user("max").roles("USER")))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR"))
-                        .param("value", "mapping:custom").param("categoryId", chocolate.getId().toString()))
+                        .param("rows[0].value", "mapping:custom").param("rows[0].categoryId", chocolate.getId().toString()))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/admin/category-mappings").with(user("max").roles("USER")).with(csrf())
-                        .param("value", "mapping:custom").param("categoryId", chocolate.getId().toString()))
+                        .param("rows[0].value", "mapping:custom").param("rows[0].categoryId", chocolate.getId().toString()))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
-                        .param("value", "not present").param("categoryId", chocolate.getId().toString()))
+        mvc.perform(assign("not present", null, chocolate.getId()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(assign("mapping:custom", null, Long.MAX_VALUE))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
-                        .param("value", "mapping:custom").param("categoryId", Long.toString(Long.MAX_VALUE)))
+                        .param("rows[0].value", "mapping:custom").param("rows[0].categoryId", "abc"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/admin/category-mappings").with(user("editor").roles("EDITOR")).with(csrf())
+                        .param("rows[0].categoryId", chocolate.getId().toString()))
                 .andExpect(status().isBadRequest());
     }
 

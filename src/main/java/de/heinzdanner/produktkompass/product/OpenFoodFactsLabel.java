@@ -2,6 +2,8 @@ package de.heinzdanner.produktkompass.product;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -20,6 +22,10 @@ public class OpenFoodFactsLabel {
     @Column(name = "locale_key", nullable = false, length = 35)
     private String localeKey;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private OffLabelVisibility visibility = OffLabelVisibility.AUTO;
+
     protected OpenFoodFactsLabel() {
     }
 
@@ -35,4 +41,10 @@ public class OpenFoodFactsLabel {
     public Long getId() { return id; }
     public String getCanonicalTag() { return canonicalTag; }
     public String getLocaleKey() { return localeKey; }
+    public OffLabelVisibility getVisibility() { return visibility; }
+
+    public void setVisibility(OffLabelVisibility visibility) {
+        if (visibility == null) throw new IllegalArgumentException("Visibility is required");
+        this.visibility = visibility;
+    }
 }

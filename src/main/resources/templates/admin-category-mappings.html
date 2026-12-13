@@ -13,39 +13,54 @@
     <section class="box">
         <h1>OFF-Kategorien zuordnen</h1>
         <p>Ordne eindeutige OFF-Begriffe einer Katalogkategorie zu. Dies erweitert den Suchfilter, verändert aber keine Produktangaben. Unklare Sammelbegriffe bitte nicht auf Verdacht zuordnen.</p>
-        <p th:if="${mappingSuccess}" role="status" th:text="${mappingSuccess}"></p>
-        <form method="get" th:action="@{/admin/category-mappings}" class="product-search">
-            <label for="mappingQuery">OFF-Kategorie suchen</label>
-            <input id="mappingQuery" name="query" type="search" th:value="${query}">
-            <label for="unmappedOnly">
-                <input id="unmappedOnly" name="unmappedOnly" type="checkbox" value="true"
-                       th:checked="${unmappedOnly}">
-                Nur nicht zugeordnet
-            </label>
-            <button type="submit" class="button">Suchen</button>
-        </form>
-        <p th:text="${mappingPage.totalElements + (unmappedOnly ? ' nicht zugeordnete OFF-Kategorien gefunden' : ' OFF-Kategorien gefunden')}"></p>
-        <p th:if="${mappingPage.isEmpty()}">Keine OFF-Kategorien für diese Filter gefunden.</p>
-        <div th:each="entry : ${mappingPage.content}">
-            <form method="post" th:action="@{/admin/category-mappings}" class="product-search">
-                <input type="hidden" name="value" th:value="${entry.value}">
-                <input type="hidden" name="query" th:value="${query}">
-                <input type="hidden" name="page" th:value="${mappingPage.number}">
-                <input type="hidden" name="unmappedOnly" th:value="${unmappedOnly}">
-                <label th:for="${'mapping-' + entryStat.index}" th:text="${entry.value + ' (OFF)'}"></label>
-                <select th:id="${'mapping-' + entryStat.index}" name="categoryId">
-                    <option value="" th:selected="${entry.categoryId == null}">Nicht zugeordnet</option>
-                    <option th:each="category : ${categories}" th:value="${category.id}"
-                            th:selected="${category.id == entry.categoryId}" th:text="${category.name}"></option>
+        <th:block th:replace="~{fragments/admin-list :: search('/admin/category-mappings', 'mappingQuery', 'OFF-Kategorie suchen',
+                'OFF-Begriff', ${query}, ~{::#mappingFilter})}">
+            <span id="mappingFilter">
+                <label for="unmappedOnly">
+                    <input id="unmappedOnly" name="unmappedOnly" type="checkbox" value="true" th:checked="${unmappedOnly}">
+                    Nur nicht zugeordnet
+                </label>
+                <label for="mappingSort">Sortierung</label>
+                <select id="mappingSort" name="sort">
+                    <option th:each="option : ${sorts}" th:value="${option.name()}"
+                            th:selected="${option == selectedSort}" th:text="${option.displayName}">Name</option>
                 </select>
-                <button type="submit" class="button secondary">Speichern</button>
+            </span>
+        </th:block>
+        <p th:text="${mappingPage.totalElements + (unmappedOnly ? ' nicht zugeordnete OFF-Kategorien gefunden' : ' OFF-Kategorien gefunden')}">Trefferzahl</p>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
+        <p th:if="${mappingPage.isEmpty()}" class="empty-state">Keine OFF-Kategorien für diese Filter gefunden.</p>
+        <th:block th:unless="${mappingPage.isEmpty()}">
+            <form th:replace="~{fragments/admin-batch :: form('/admin/category-mappings', ${formContext},
+                    ${'OFF-Kategorien, Seite ' + (mappingPage.number + 1)}, ~{::#mappingHead}, ~{::#mappingBody})}">
+                <thead id="mappingHead">
+                <tr>
+                    <th scope="col">OFF-Begriff</th>
+                    <th scope="col" class="col-count">Anzahl Produkte</th>
+                    <th scope="col" class="col-choice">Katalogkategorie</th>
+                </tr>
+                </thead>
+                <tbody id="mappingBody">
+                <tr th:each="entry : ${mappingPage.content}">
+                    <td th:text="${entry.value}">OFF-Begriff</td>
+                    <td class="col-count" th:text="${entry.products}">0</td>
+                    <td class="col-choice">
+                        <input type="hidden" th:name="|rows[${entryStat.index}].value|" th:value="${entry.value}">
+                        <input th:if="${entry.categoryId != null}" type="hidden"
+                               th:name="|rows[${entryStat.index}].original|" th:value="${entry.categoryId}">
+                        <label class="sr-only" th:for="|mapping-${entryStat.index}|"
+                               th:text="|Katalogkategorie für ${entry.value}|">Katalogkategorie</label>
+                        <select th:id="|mapping-${entryStat.index}|" th:name="|rows[${entryStat.index}].categoryId|">
+                            <option value="" th:selected="${entry.categoryId == null}">Nicht zugeordnet</option>
+                            <option th:each="category : ${categories}" th:value="${category.id}"
+                                    th:selected="${category.id == entry.categoryId}" th:text="${category.name}">Kategorie</option>
+                        </select>
+                    </td>
+                </tr>
+                </tbody>
             </form>
-        </div>
-        <nav class="actions" aria-label="OFF-Kategorienseiten">
-            <a th:if="${mappingPage.hasPrevious()}" th:href="@{/admin/category-mappings(query=${query},unmappedOnly=${unmappedOnly},page=${mappingPage.number - 1})}">Zurück</a>
-            <span th:text="${'Seite ' + (mappingPage.totalPages == 0 ? 0 : mappingPage.number + 1) + ' von ' + mappingPage.totalPages}"></span>
-            <a th:if="${mappingPage.hasNext()}" th:href="@{/admin/category-mappings(query=${query},unmappedOnly=${unmappedOnly},page=${mappingPage.number + 1})}">Weiter</a>
-        </nav>
+        </th:block>
+        <nav th:replace="~{fragments/admin-list :: pager(${mappingPage}, ${previousUrl}, ${nextUrl}, 'OFF-Kategorienseiten')}"></nav>
     </section>
 </main>
 </body>
