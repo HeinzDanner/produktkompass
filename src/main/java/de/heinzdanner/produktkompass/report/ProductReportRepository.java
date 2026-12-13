@@ -13,4 +13,6 @@ public interface ProductReportRepository extends JpaRepository<ProductReport, Lo
 
     @EntityGraph(attributePaths = "product")
     Page<ProductReport> findByStatus(ReportStatus status, Pageable pageable);
+
+    long countByStatus(ReportStatus status);
 }

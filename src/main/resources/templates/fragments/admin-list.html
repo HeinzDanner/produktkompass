@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* GET search form for admin lists. "extra" may add further filter fields (or ~{} for none). */-->
+<form th:fragment="search(action, inputId, label, placeholder, query, extra)"
+      method="get" th:action="@{${action}}" class="product-search admin-search">
+    <label th:for="${inputId}" th:text="${label}">Suchen</label>
+    <input th:id="${inputId}" type="search" name="query" th:value="${query}" th:placeholder="${placeholder}">
+    <th:block th:replace="${extra}"></th:block>
+    <button type="submit" class="button primary">Suchen</button>
+    <a th:href="@{${action}}" class="button secondary">Zurücksetzen</a>
+</form>
+
+<!--/* Previous/next navigation; URLs are built server-side from fixed routes. */-->
+<nav th:fragment="pager(page, previousUrl, nextUrl, label)" th:aria-label="${label}" class="actions admin-pager">
+    <a th:if="${page.hasPrevious()}" class="button secondary" th:href="@{${previousUrl}}">Zurück</a>
+    <span th:if="${page.totalPages > 0}"
+          th:text="${'Seite ' + (page.number + 1) + ' von ' + page.totalPages}">Seite 1 von 1</span>
+    <a th:if="${page.hasNext()}" class="button secondary" th:href="@{${nextUrl}}">Weiter</a>
+</nav>
+</body>
+</html>

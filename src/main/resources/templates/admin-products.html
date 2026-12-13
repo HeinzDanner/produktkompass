@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produkte verwalten - ProduktKompass</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+
+<main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('products')}"></nav>
+    <section class="box">
+        <div class="admin-heading">
+            <h1>Produkte</h1>
+            <a th:href="@{/admin/products/new}" class="button primary">Neues Produkt</a>
+        </div>
+        <th:block th:replace="~{fragments/admin-list :: search('/admin/products', 'adminProductQuery', 'Produkte suchen',
+                'Produkt, Marke, Unternehmen oder Kategorie', ${selectedQuery}, ~{::#qualityFilter})}">
+            <span id="qualityFilter">
+                <label for="adminProductQuality">Lücken</label>
+                <select id="adminProductQuality" name="quality">
+                    <option th:each="filter : ${qualityFilters}" th:value="${filter.name()}"
+                            th:selected="${filter == selectedQuality}" th:text="${filter.displayName}">Alle Produkte</option>
+                </select>
+                <input th:if="${productPage.size != 20}" type="hidden" name="size" th:value="${productPage.size}">
+            </span>
+        </th:block>
+        <p class="hint">„Mindestens eine Lücke“ trifft Produkte ohne Marke, Unternehmen, Kategorie oder Quelle sowie
+            Produkte mit einer Quelle ohne Prüfdatum. Nur redaktionelle Zuordnungen zählen; OFF-Rohdaten schließen keine Lücke.</p>
+        <p th:text="${productPage.totalElements + ' Produkte gefunden'}">Trefferzahl</p>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
+        <div th:if="${#lists.isEmpty(productRows)}" class="empty-state">Keine Produkte auf dieser Ergebnisseite gefunden.</div>
+
+        <div th:unless="${#lists.isEmpty(productRows)}" class="table-scroll">
+            <table class="audit-table admin-table">
+                <caption class="sr-only">Produkte, Seite <span th:text="${productPage.number + 1}">1</span></caption>
+                <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Marke</th>
+                    <th scope="col">Unternehmen</th>
+                    <th scope="col">Kategorien</th>
+                    <th scope="col">Quellen</th>
+                    <th scope="col">Nutri-Score</th>
+                    <th scope="col">Lücken</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${productRows}">
+                    <td><a th:href="@{/admin/products/{id}/edit(id=${row.product.id})}" th:text="${row.product.name}">Produkt</a></td>
+                    <td th:text="${row.product.brand != null ? row.product.brand.name : '–'}">Marke</td>
+                    <td th:text="${row.product.company != null ? row.product.company.name : '–'}">Unternehmen</td>
+                    <td th:text="${row.categories.isEmpty() ? '–' : row.categories}" th:title="${row.allCategories}">Kategorien</td>
+                    <td th:text="${row.sourceCount}">0</td>
+                    <td th:text="${row.product.nutritionGrade != null ? row.product.nutritionGrade.displayName : '–'}">Unbekannt</td>
+                    <td>
+                        <span th:each="gap : ${row.gaps}" class="gap-badge" th:text="${gap.badge}">ohne Quelle</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav th:replace="~{fragments/admin-list :: pager(${productPage}, ${previousUrl}, ${nextUrl}, 'Admin-Produktergebnisse')}"></nav>
+    </section>
+</main>
+</body>
+</html>

@@ -9,9 +9,9 @@
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('reports')}"></nav>
     <section class="box">
         <h1>Produktmeldungen prüfen</h1>
-        <p><a th:href="@{/admin}">Zurück zum Admin-Bereich</a></p>
         <p>Eine Statusänderung dokumentiert nur die Prüfung. Produktdaten werden hier nicht geändert.</p>
         <div th:if="${adminSuccess}" class="alert success" role="status" th:text="${adminSuccess}">Gespeichert.</div>
         <form th:action="@{/admin/reports}" method="get">

@@ -24,8 +24,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.query.fail_on_pagination_over_collection_fetch=true")
 @Transactional
@@ -111,44 +114,94 @@ class MasterDataPaginationTest {
     }
 
     @Test
-    void adminTablesPageIndependentlyAndKeepOtherParameters() throws Exception {
-        var result = mvc.perform(get("/admin").with(user("admin").roles("ADMIN"))
-                        .param("brandQuery", "000 lookup").param("brandPage", "1")
-                        .param("categoryQuery", "000 lookup").param("categoryPage", "0")
-                        .param("companyQuery", "000 lookup").param("companyPage", "1")
-                        .param("sourceQuery", "000 lookup").param("sourcePage", "1"))
-                .andExpect(status().isOk()).andReturn();
-        var model = result.getModelAndView().getModel();
-        assertThat((List<?>) model.get("brands")).hasSize(5);
-        assertThat((List<?>) model.get("categories")).hasSize(20);
-        assertThat((List<?>) model.get("companies")).hasSize(5);
-        assertThat((List<?>) model.get("sources")).hasSize(5);
-        assertThat(((Page<?>) model.get("brandPage")).getTotalElements()).isEqualTo(25);
-        assertThat(model.get("brandPreviousUrl").toString()).contains("brandPage=0", "companyPage=1", "categoryQuery=000");
-        assertThat(model.get("productNextUrl").toString()).contains("sourcePage=1", "brandPage=1");
-        assertThat(model.get("dataQualityWarnings").toString()).contains("000 lookup 20").doesNotContain("000 lookup 00");
-        String html = result.getResponse().getContentAsString();
-        for (String key : List.of("brand", "category", "company", "source")) {
-            assertThat(html).contains("<label for=\"" + key + "Query\"",
-                    "id=\"" + key + "Query\"");
-            assertThat(html.split("id=\"" + key + "Query\"", -1)).hasSize(2);
+    void masterDataPagesSearchAndPaginateIndependently() throws Exception {
+        for (String key : List.of("brands", "categories", "companies", "sources")) {
+            var result = mvc.perform(get("/admin/" + key).with(user("editor").roles("EDITOR"))
+                            .param("query", "000 lookup").param("page", "1"))
+                    .andExpect(status().isOk()).andReturn();
+            var model = result.getModelAndView().getModel();
+            assertThat(result.getModelAndView().getViewName()).isEqualTo("admin-master-data");
+            Page<?> page = (Page<?>) model.get("items");
+            assertThat(page.getContent()).hasSize(5);
+            assertThat(page.getTotalElements()).isEqualTo(25);
+            assertThat(model.get("previousUrl")).isEqualTo("/admin/" + key + "?query=000%20lookup&page=0");
+            String html = result.getResponse().getContentAsString().replaceAll("\\s+", " ");
+            assertThat(html).contains("<details class=\"admin-create\">", "<summary>",
+                    "action=\"/admin/" + key + "\" method=\"post\"", "method=\"get\" action=\"/admin/" + key + "\"",
+                    "<label for=\"masterQuery\"", "aria-current=\"page\"", "000 lookup 24",
+                    "href=\"/admin/" + key + "?query=000%20lookup&amp;page=0\">Zurück</a>",
+                    "Seite 2 von 2")
+                    .doesNotContain("<details class=\"admin-create\" open", "000 lookup 00<");
+            mvc.perform(get("/admin/" + key).with(user("admin").roles("ADMIN")).param("page", "-1"))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(get("/admin/" + key).with(user("admin").roles("ADMIN")).param("page", "wrong"))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(get("/admin/" + key).with(user("max").roles("USER")))
+                    .andExpect(status().isForbidden());
         }
         verifyNoFullLoads();
-        mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).param("brandPage", "-1"))
-                .andExpect(status().isBadRequest());
-        mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).param("brandPage", "wrong"))
-                .andExpect(status().isBadRequest());
     }
 
     @Test
-    void invalidCreationPreservesOffPageSelectionsAndIndependentListState() throws Exception {
+    void masterDataCreationRedirectsToListOrOpensFormOnErrors() throws Exception {
+        var invalid = mvc.perform(post("/admin/brands").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", ""))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(invalid.getModelAndView().getViewName()).isEqualTo("admin-master-data");
+        assertThat(invalid.getResponse().getContentAsString())
+                .contains("<details class=\"admin-create\" open=\"open\">", "field-error");
+
+        mvc.perform(post("/admin/brands").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", "000 new brand"))
+                .andExpect(redirectedUrl("/admin/brands"));
+        mvc.perform(post("/admin/categories").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", "000 new category"))
+                .andExpect(redirectedUrl("/admin/categories"));
+        mvc.perform(post("/admin/companies").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", "000 new company"))
+                .andExpect(redirectedUrl("/admin/companies"));
+        mvc.perform(post("/admin/sources").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("title", "000 new source").param("url", "https://example.org/new"))
+                .andExpect(redirectedUrl("/admin/sources"));
+    }
+
+    @Test
+    void masterDataUpdateAndDeleteRedirectToTheirListPages() throws Exception {
+        var brand = brandFixtures.getFirst();
+        var company = companyFixtures.getFirst();
+        mvc.perform(post("/admin/brands/" + brand.getId()).with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", "000 renamed brand"))
+                .andExpect(redirectedUrl("/admin/brands"))
+                .andExpect(flash().attribute("adminSuccess", "Marke wurde aktualisiert."));
+        mvc.perform(post("/admin/companies/" + company.getId()).with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", ""))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin-company-edit"));
+        mvc.perform(get("/admin/categories/999999/edit").with(user("admin").roles("ADMIN")))
+                .andExpect(redirectedUrl("/admin/categories"))
+                .andExpect(flash().attribute("adminError", "Kategorie wurde nicht gefunden."));
+        String edit = mvc.perform(get("/admin/sources/" + sourceFixtures.getFirst().getId() + "/edit")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(edit).contains("id=\"sourceTitle\"", "href=\"/admin/sources\"",
+                "action=\"/admin/sources/" + sourceFixtures.getFirst().getId() + "\"");
+        mvc.perform(post("/admin/sources/" + sourceFixtures.getFirst().getId() + "/delete")
+                        .with(user("editor").roles("EDITOR")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/sources"))
+                .andExpect(flash().attribute("adminSuccess", "Quelle wurde gelöscht."));
+        mvc.perform(post("/admin/sources/999999/delete").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/sources"))
+                .andExpect(flash().attribute("adminError", "Quelle wurde nicht gefunden."));
+    }
+
+    @Test
+    void invalidCreationPreservesOffPageSelections() throws Exception {
         var result = mvc.perform(post("/admin/products").with(user("admin").roles("ADMIN")).with(csrf())
                         .param("name", "")
                         .param("brandId", brandFixtures.getLast().getId().toString())
                         .param("companyId", companyFixtures.getLast().getId().toString())
                         .param("categoryIds", categoryFixtures.getLast().getId().toString())
-                        .param("sourceIds", sourceFixtures.getLast().getId().toString())
-                        .param("brandQuery", "000 lookup").param("brandPage", "1"))
+                        .param("sourceIds", sourceFixtures.getLast().getId().toString()))
                 .andExpect(status().isOk()).andReturn();
         var model = result.getModelAndView().getModel();
         assertOptions(model.get("brandOptions"), brandFixtures.getLast().getId());
@@ -158,7 +211,6 @@ class MasterDataPaginationTest {
         assertThat(result.getResponse().getContentAsString())
                 .contains("value=\"" + brandFixtures.getLast().getId() + "\" selected=\"selected\"",
                         "value=\"" + sourceFixtures.getLast().getId() + "\" selected=\"selected\"", "lookup-picker.js");
-        assertThat(((Page<?>) model.get("brandPage")).getNumber()).isEqualTo(1);
         verifyNoFullLoads();
     }
 

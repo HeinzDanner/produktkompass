@@ -10,23 +10,12 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 
 <main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('categories')}"></nav>
     <section class="box">
         <h1>Kategorie bearbeiten</h1>
-        <p><a th:href="@{/admin}">&larr; Zurück zur Admin-Übersicht</a></p>
+        <p><a th:href="@{/admin/categories}">&larr; Zur Kategorienliste</a></p>
 
-        <form th:action="@{/admin/categories/{id}(id=${categoryId})}" th:object="${categoryRequest}" method="post" class="admin-form">
-            <div class="form-row">
-                <label for="categoryName">Name</label>
-                <input id="categoryName" type="text" th:field="*{name}" required>
-                <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Fehler</span>
-            </div>
-            <div class="form-row">
-                <label for="categoryDescription">Beschreibung</label>
-                <textarea id="categoryDescription" th:field="*{description}" rows="3"></textarea>
-                <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Fehler</span>
-            </div>
-            <button type="submit" class="button primary">Änderungen speichern</button>
-        </form>
+        <form th:replace="~{fragments/master-forms :: nameDescription(${'/admin/categories/' + categoryId}, 'categoryRequest', 'category', 'Änderungen speichern')}"></form>
     </section>
 </main>
 </body>

@@ -80,7 +80,7 @@ class SourceValidationIntegrationTest {
                     .andExpect(model().attributeHasFieldErrors("sourceRequest", "url", "verifiedAt"))
                     .andExpect(model().attribute("sourceRequest", new SourceRequest("Submitted title",
                             "ftp://example.org", null, LocalDateTime.of(2999, 1, 1, 10, 0))))
-                    .andExpect(view().name(path.equals("/admin/sources") ? "admin" : "admin-source-edit"));
+                    .andExpect(view().name(path.equals("/admin/sources") ? "admin-master-data" : "admin-source-edit"));
         }
         assertThat(existing.getTitle()).isEqualTo("Validation original");
     }

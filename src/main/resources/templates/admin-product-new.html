@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neues Produkt - ProduktKompass</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+
+<main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('products')}"></nav>
+    <section class="box">
+        <h1>Neues Produkt anlegen</h1>
+        <p><a th:href="@{/admin/products}">&larr; Zur Produktliste</a></p>
+        <form th:action="@{/admin/products}" th:object="${productRequest}" method="post" class="admin-form">
+            <th:block th:replace="~{fragments/product-form :: fields}"></th:block>
+            <button type="submit" class="button primary">Produkt speichern</button>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/lookup-picker.js}" type="module"></script>
+</body>
+</html>

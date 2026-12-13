@@ -23,19 +23,31 @@ public final class ProductSearch {
     }
 
     public static Specification<Product> quality(ProductQualityFilter filter) {
-        return (product, query, builder) -> {
-            if (filter == ProductQualityFilter.ALL) return builder.conjunction();
-            var missingSources = builder.isEmpty(product.get("sources"));
-            if (filter == ProductQualityFilter.MISSING_SOURCES) return missingSources;
-            var unreviewed = query.subquery(Long.class);
-            var candidate = unreviewed.from(Product.class);
-            unreviewed.select(candidate.get("id")).where(
-                    builder.equal(candidate.get("id"), product.get("id")),
-                    builder.isNull(candidate.join("sources").get("verifiedAt")));
-            var missingDate = builder.exists(unreviewed);
-            return filter == ProductQualityFilter.MISSING_REVIEW_DATE
-                    ? missingDate : builder.or(missingSources, missingDate);
+        return (product, query, builder) -> switch (filter) {
+            case ALL -> builder.conjunction();
+            case MISSING_BRAND -> builder.isNull(product.get("brand"));
+            case MISSING_COMPANY -> builder.isNull(product.get("company"));
+            case MISSING_CATEGORY -> builder.isEmpty(product.get("categories"));
+            case MISSING_SOURCES -> builder.isEmpty(product.get("sources"));
+            case MISSING_REVIEW_DATE -> missingReviewDate(product, query, builder);
+            case ANY_GAP -> builder.or(
+                    builder.isNull(product.get("brand")),
+                    builder.isNull(product.get("company")),
+                    builder.isEmpty(product.get("categories")),
+                    builder.isEmpty(product.get("sources")),
+                    missingReviewDate(product, query, builder));
         };
+    }
+
+    private static Predicate missingReviewDate(Root<Product> product,
+                                               jakarta.persistence.criteria.CriteriaQuery<?> query,
+                                               CriteriaBuilder builder) {
+        var unreviewed = query.subquery(Long.class);
+        var candidate = unreviewed.from(Product.class);
+        unreviewed.select(candidate.get("id")).where(
+                builder.equal(candidate.get("id"), product.get("id")),
+                builder.isNull(candidate.join("sources").get("verifiedAt")));
+        return builder.exists(unreviewed);
     }
 
     public static Specification<Product> offCategory(String category) {

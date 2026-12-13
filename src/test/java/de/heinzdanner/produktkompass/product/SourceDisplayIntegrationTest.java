@@ -87,7 +87,7 @@ class SourceDisplayIntegrationTest {
         mvc.perform(get("/api/v1/sources/{id}", source.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verifiedAt").value("2025-08-04T09:15:00"));
-        String admin = mvc.perform(get("/admin").with(user("admin").roles("ADMIN")))
+        String admin = mvc.perform(get("/admin/sources").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(admin).contains(source.getTitle(), "04.08.2025 09:15", "Prüfdatum der Quelle");
 
@@ -107,7 +107,7 @@ class SourceDisplayIntegrationTest {
                         .param("title", source.getTitle()).param("url", source.getUrl())
                         .param("type", "Bericht").param("verifiedAt", verifiedAt))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin"));
+                .andExpect(redirectedUrl("/admin/sources"));
     }
 
     private String detail() throws Exception {

@@ -10,23 +10,12 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 
 <main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('brands')}"></nav>
     <section class="box">
         <h1>Marke bearbeiten</h1>
-        <p><a th:href="@{/admin}">&larr; Zurück zur Admin-Übersicht</a></p>
+        <p><a th:href="@{/admin/brands}">&larr; Zur Markenliste</a></p>
 
-        <form th:action="@{/admin/brands/{id}(id=${brandId})}" th:object="${brandRequest}" method="post" class="admin-form">
-            <div class="form-row">
-                <label for="brandName">Name</label>
-                <input id="brandName" type="text" th:field="*{name}" required>
-                <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Fehler</span>
-            </div>
-            <div class="form-row">
-                <label for="brandDescription">Beschreibung</label>
-                <textarea id="brandDescription" th:field="*{description}" rows="3"></textarea>
-                <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Fehler</span>
-            </div>
-            <button type="submit" class="button primary">Änderungen speichern</button>
-        </form>
+        <form th:replace="~{fragments/master-forms :: nameDescription(${'/admin/brands/' + brandId}, 'brandRequest', 'brand', 'Änderungen speichern')}"></form>
     </section>
 </main>
 </body>

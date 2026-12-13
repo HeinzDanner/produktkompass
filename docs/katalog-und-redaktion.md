@@ -68,13 +68,46 @@ gemeinsam; die Controller leiten die Herkunft nicht aus den Treffern ab.
 
 ## Admin-Bereich
 
-Der Admin-Bereich unter `/admin` (Rolle `ADMIN` oder `EDITOR`) bietet:
+Der Admin-Bereich unter `/admin` (Rolle `ADMIN` oder `EDITOR`) ist auf
+eigene Seiten aufgeteilt. Eine gemeinsame Unternavigation
+(`fragments/admin-nav.html`) verbindet Übersicht, Produkte, Marken,
+Unternehmen, Kategorien, Quellen, Meldungen, OFF-Zuordnung, Händlerkataloge,
+Benutzer und Audit-Log; der aktive Eintrag trägt `aria-current="page"`.
+„Benutzer“ erscheint nur für `ADMIN`, nicht für `EDITOR`.
 
-- Anlegen, Bearbeiten und Löschen von Produkten, Marken, Kategorien, Unternehmen und Quellen
-- Feldbezogene Validierungsfehler direkt im jeweiligen Formular
-- Automatische Datenqualitätswarnungen (z. B. Produkt ohne Marke, ohne Quelle oder Quelle ohne Prüfdatum)
-- Ein Audit-Log unter `/admin/audit-log`, das Änderungen (CREATE/UPDATE/DELETE) mit Zeitstempel und Bearbeiter protokolliert
-- Eine JavaScript-Bestätigung ("Wirklich löschen?") vor jedem Löschvorgang, um versehentliches Löschen zu verhindern
+- **Übersicht `/admin`:** Kacheln mit Kennzahlen – Produkte gesamt, ohne Marke,
+  ohne Unternehmen, ohne Kategorie, ohne Quellen, Quelle ohne Prüfdatum, offene
+  Meldungen und nicht zugeordnete OFF-Kategorien. Die Zahlen entstehen per
+  COUNT-Abfrage und verlinken auf die passend gefilterte Liste
+  (z. B. `/admin/products?quality=MISSING_BRAND`, `/admin/reports?status=OPEN`,
+  `/admin/category-mappings?unmappedOnly=true`). Die frühere Box
+  „Datenqualitätswarnungen“ ist entfallen.
+- **Produkte `/admin/products`:** Tabelle mit Name (Link zum Editor), Marke,
+  Unternehmen, gekürzten Kategorien, Anzahl Quellen, Nutri-Score und
+  Lücken-Badges. Die Liste enthält keine Löschknöpfe. Neue Produkte entstehen
+  auf `/admin/products/new`.
+- **Stammdaten** `/admin/brands`, `/admin/companies`, `/admin/categories`,
+  `/admin/sources`: je eine Liste mit Suche (`query`) und Pagination (`page`,
+  20 Einträge). Das Anlegen-Formular steht eingeklappt in `<details>` darüber
+  und öffnet sich bei Validierungsfehlern automatisch.
+- Feldbezogene Validierungsfehler direkt im jeweiligen Formular.
+- Ein Audit-Log unter `/admin/audit-log`, das Änderungen (CREATE/UPDATE/DELETE)
+  mit Zeitstempel und Bearbeiter protokolliert.
+
+Alle POST-Adressen (`/admin/products`, `/admin/products/{id}`,
+`/admin/brands`, `/admin/sources/{id}/delete` usw.) sind unverändert. Nach
+Anlegen, Speichern oder Löschen leitet der Server auf die feste Listenseite des
+jeweiligen Typs weiter (z. B. `/admin/brands`); Erfolg und Fehler erscheinen als
+Hinweis oben auf der Seite. Ein Produkt wird auf seiner Bearbeiten-Seite im
+Bereich „Produkt löschen“ gelöscht; dafür muss das Kästchen „Ja, endgültig
+löschen“ angehakt sein. Ohne Bestätigung bleibt das Produkt erhalten. Beim
+Löschen entfernt die Datenbank (Migration V34, `ON DELETE CASCADE`) auch alle
+Verweise: Favoriten, Nutzer-Tag-Zuordnungen, Warenkorbeinträge, Einträge als
+Alternative bei anderen Produkten, redaktionelle Bewertungen und Meldungen.
+Gespeicherte Händler-Einkaufslisten behalten ihre Zeilen ohne Produktverweis. Stammdaten
+fragen vor dem Löschen zusätzlich per JavaScript nach. Enum-Werte wie
+Nutri-Score, Inhaltsstoffstatus, Labels und Verpackung erscheinen in der
+Oberfläche mit deutschen Anzeigenamen.
 
 Der gemeinsame `AuditLogService` ermittelt den Bearbeiter aus der authentifizierten
 Spring-Security-Sitzung bzw. API-Anmeldung, nicht aus Formulareingaben. Ohne
@@ -119,7 +152,7 @@ redaktionelle Prüfung des gesamten Datenbestands.
 | Bereich | Stand | Einordnung |
 |---|---|---|
 | Katalog | Fertig | Produktdetails, Marken/Unternehmen, Kategorien, öffentliche Suche ohne Anmeldung und API vorhanden; zusätzliche Warenkorbsuche mit persönlichen Tags. |
-| Quellen / Prüfdatum | Teilweise fertig | Quellenzuordnung, öffentlich sichtbares Prüfdatum und Qualitätswarnungen vorhanden; fehlende Belege oder Prüfdaten sind erkennbar, verhindern das Anzeigen eines Produkts aber nicht. Redaktionelle Datenpflege bleibt erforderlich. |
+| Quellen / Prüfdatum | Teilweise fertig | Quellenzuordnung, öffentlich sichtbares Prüfdatum und Lückenfilter vorhanden; fehlende Belege oder Prüfdaten sind erkennbar, verhindern das Anzeigen eines Produkts aber nicht. Redaktionelle Datenpflege bleibt erforderlich. |
 | Alternativen | Teilweise fertig | Redaktionelle Zuordnung und automatische Vorschläge vorhanden; automatische Ähnlichkeit ist keine redaktionelle Verifikation. Prüfung der zugewiesenen Alternativen bleibt redaktionelle Aufgabe. |
 | Anmeldung | Fertig | Registrierung, Login/Logout, Rollen, CSRF und Kontosperren vorhanden. |
 | Favoriten | Fertig | Benutzerbezogen, duplikatfrei; passende Favoriten vor anderen Suchtreffern, Ausschlüsse bleiben wirksam. |
@@ -128,24 +161,26 @@ redaktionelle Prüfung des gesamten Datenbestands.
 
 Die Backend-Bereiche folgen überwiegend Controller → Service → Repository.
 Im Warenkorb sind SQL, Tagkatalog, Suchprädikate und HTTP-Verarbeitung nun
-getrennt. Außerhalb davon bleiben der große `AdminController` (mehrere
-Verwaltungsbereiche und Qualitätswarnungen), ältere Vollkatalog-Suchmethoden
+getrennt. Außerhalb davon bleiben ältere Vollkatalog-Suchmethoden
 im `ProductService` und HTTP-Fehler im `ProductReportService` Aufräumkandidaten.
 Das ist kein Anlass, funktionierende Bereiche ohne konkreten Bedarf umzubauen.
 
-Die Produktliste unter `/admin` besitzt eine Datenbanksuche und Pagination
-mit standardmäßig 20, maximal 50 Produkten pro Seite, z. B.
-`/admin?query=hafer&page=0&size=20`. Produkthinweise zur Datenqualität beziehen
-sich auf die aktuelle Ergebnisseite; Quellenhinweise beziehen sich auf die
-aktuelle Ergebnisseite der Quellenliste.
+Die Produktliste unter `/admin/products` besitzt eine Datenbanksuche und
+Pagination mit standardmäßig 20, maximal 50 Produkten pro Seite, z. B.
+`/admin/products?query=hafer&page=0&size=20`. Alles läuft per GET und
+funktioniert ohne JavaScript.
 
-Die Produktliste lässt sich zusätzlich über `quality` nach Quellenlücken filtern:
-`ALL` (Standard), `MISSING_SOURCES` (keine zugeordneten Quellen),
-`MISSING_REVIEW_DATE` (mindestens eine zugeordnete Quelle ohne Prüfdatum)
-und `ANY_GAP` (eine der beiden Lücken). Textsuche und Qualitätsfilter wirken
-gemeinsam in der Datenbank vor der Seiteneinteilung; Seitenlinks und
-Validierungsfehler beim Anlegen erhalten den Filter. Eine Mischung aus Quellen
-mit und ohne Prüfdatum zählt weiterhin als fehlendes Prüfdatum.
+Der Lückenfilter `quality` erlaubt nur diese Werte (andere liefern HTTP 400):
+`ALL` (Standard), `MISSING_BRAND`, `MISSING_COMPANY`, `MISSING_CATEGORY`,
+`MISSING_SOURCES` (keine zugeordneten Quellen), `MISSING_REVIEW_DATE`
+(mindestens eine zugeordnete Quelle ohne Prüfdatum) und `ANY_GAP`
+(„Mindestens eine Lücke“, also eine der fünf genannten). **Bedeutungsänderung:**
+`ANY_GAP` meinte früher nur „ohne Quellen oder ohne Prüfdatum“. Da importierte
+OFF-Produkte meist weder Marke, Unternehmen, Kategorie noch Quelle zugeordnet
+haben, trifft der Filter jetzt nahezu den gesamten OFF-Bestand. Textsuche und
+Filter wirken gemeinsam in der Datenbank vor der Seiteneinteilung; Seitenlinks
+erhalten den Filter. Eine Mischung aus Quellen mit und ohne Prüfdatum zählt
+weiterhin als fehlendes Prüfdatum.
 OFF-Importzeitpunkte ersetzen keine redaktionellen Quellen oder Prüfdaten.
 Der Filter verändert keine Daten und erklärt ein Produkt nicht als vollständig geprüft.
 
@@ -213,11 +248,9 @@ und `!` sind dabei normale Suchzeichen. Sortierung: Name/Titel, danach ID.
 GET-Einzelabfragen und Schreibendpunkte sowie deren Zugriffs-/CSRF-Regeln
 bleiben unverändert.
 
-Die Admin-Stammdatenlisten laden unabhängig je 20 Einträge. `brandQuery`/
-`brandPage`, `categoryQuery`/`categoryPage`, `companyQuery`/`companyPage`
-und `sourceQuery`/`sourcePage` steuern ihre Suche/Seite; Navigation und
-Suchformulare behalten die Parameter der übrigen Listen bei.
-Quellen-Datenqualitätswarnungen gelten nur für die aktuelle Quellenseite.
+Die Admin-Stammdatenseiten (`/admin/brands`, `/admin/companies`,
+`/admin/categories`, `/admin/sources`) laden je 20 Einträge; `query` und
+`page` steuern Suche und Seite.
 
 Auswahllisten für Marken, Kategorien, Unternehmen und Quellen laden
 zunächst maximal 20 Einträge **plus alle bereits ausgewählten IDs**.
