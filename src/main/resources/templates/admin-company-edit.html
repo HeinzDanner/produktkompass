@@ -13,10 +13,12 @@
     <nav th:replace="~{fragments/admin-nav :: subnav('companies')}"></nav>
     <section class="box">
         <h1>Unternehmen bearbeiten</h1>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
         <p><a th:href="@{/admin/companies}">&larr; Zur Unternehmensliste</a></p>
 
         <form th:replace="~{fragments/master-forms :: company(${'/admin/companies/' + companyId}, 'Änderungen speichern')}"></form>
     </section>
+    <section th:replace="~{fragments/master-delete :: delete('/admin/companies', ${companyId}, 'Unternehmen')}"></section>
 </main>
 </body>
 </html>

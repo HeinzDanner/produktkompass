@@ -165,7 +165,7 @@ Mailpit stellt keine Nachrichten ins Internet zu. Verwende erfundene Adressen,
 z. B. `demo@example.org`. Beide veröffentlichten Mailpit-Ports sind nur an Loopback
 gebunden; Postfach und SMTP dürfen nicht öffentlich zugänglich gemacht werden.
 
-Demoablauf: anmelden → Benutzername (Profil) → Adresse mit aktuellem Passwort hinterlegen
+Demoablauf: anmelden → Mein Konto → Adresse mit aktuellem Passwort hinterlegen
 → Mailpit öffnen → Link öffnen und bestätigen → abmelden → Passwort vergessen
 → Benutzernamen eingeben → Reset-Mail öffnen → neue Passphrase setzen → neu anmelden.
 

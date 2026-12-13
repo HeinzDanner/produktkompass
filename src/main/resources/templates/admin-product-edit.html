@@ -11,46 +11,30 @@
 
 <main class="container page-content">
     <nav th:replace="~{fragments/admin-nav :: subnav('products')}"></nav>
+    <div class="admin-editor-layout">
     <section class="box">
         <h1>Produkt bearbeiten</h1>
-        <p><a th:href="@{/admin/products}">&larr; Zur Produktliste</a></p>
+        <p><a th:href="@{${listUrl}}">&larr; Zurück zur Liste</a></p>
         <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
 
         <form th:action="@{/admin/products/{id}(id=${productId})}" th:object="${productRequest}" method="post" class="admin-form">
             <th:block th:replace="~{fragments/product-form :: fields}"></th:block>
 
-            <div class="form-row">
-                <label for="alternativeProductIds">Alternative Produkte</label>
-                <label for="alternativeSearch">Weitere Alternativen suchen</label>
-                <input id="alternativeSearch" type="search" placeholder="Produktname oder Stichwort">
-                <div class="actions" id="alternativePicker" th:attr="data-product-id=${productId}"
-                     th:data-search-url="@{/api/v1/products/search}">
-                    <button id="alternativeSearchButton" type="button" class="button secondary">Suchen</button>
-                    <button id="alternativePrevious" type="button" class="button secondary" disabled>Zurück</button>
-                    <button id="alternativeNext" type="button" class="button secondary" disabled>Weiter</button>
-                </div>
-                <p id="alternativeSearchStatus" class="hint" role="status" aria-live="polite">
-                    Die ersten 20 Produkte und bereits gewählte Alternativen werden angezeigt.
-                    Zum Laden weiterer Ergebnisse ist JavaScript erforderlich.
-                </p>
-                <p class="hint">Mehrfachauswahl mit Strg/Cmd. Ausgewählte Produkte bleiben beim Suchen erhalten.</p>
-                <select id="alternativeProductIds" th:field="*{alternativeProductIds}" multiple="multiple" size="6">
-                    <option th:each="candidate : ${allProducts}"
-                            th:if="${candidate.id != productId}"
-                            th:value="${candidate.id}" th:text="${candidate.name}"></option>
-                </select>
-            </div>
-
-            <button type="submit" class="button primary">Änderungen speichern</button>
+            <div th:replace="~{fragments/product-form :: saveButtons('Änderungen speichern')}"></div>
         </form>
     </section>
+    <th:block th:if="${offData != null}">
+        <aside th:replace="~{fragments/off-detail :: editor(${offData}, ${offView})}"></aside>
+    </th:block>
+    </div>
 
     <section class="box admin-danger-zone" aria-labelledby="deleteProductHeading">
         <h2 id="deleteProductHeading">Produkt löschen</h2>
-        <p>Das Löschen entfernt das Produkt endgültig. Es wird auch aus Favoriten, Tags, Warenkörben und
+        <p>Das Löschen entfernt das Produkt endgültig. Es wird auch aus Favoriten, Tags, Einkaufslisten und
             Alternativen entfernt; redaktionelle Bewertungen und Meldungen zum Produkt werden mit gelöscht.
             Diese Aktion kann nicht rückgängig gemacht werden.</p>
         <form th:action="@{/admin/products/{id}/delete(id=${productId})}" method="post" class="admin-form">
+            <th:block th:replace="~{fragments/product-form :: context}"></th:block>
             <div class="form-row">
                 <label for="confirmDelete">
                     <input id="confirmDelete" type="checkbox" name="confirm" value="true" required>

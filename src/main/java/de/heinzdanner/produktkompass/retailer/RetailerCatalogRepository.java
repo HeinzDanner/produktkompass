@@ -140,7 +140,7 @@ public class RetailerCatalogRepository {
             return statement;
         }, key);
         if (inserted != 1 || key.getKey() == null) {
-            throw new IllegalStateException("Einkaufsliste konnte nicht gespeichert werden.");
+            throw new IllegalStateException("Händlerliste konnte nicht gespeichert werden.");
         }
         return key.getKey().longValue();
     }

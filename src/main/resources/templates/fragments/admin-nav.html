@@ -21,7 +21,10 @@
 <!--/* Flash messages shared by all admin pages. */-->
 <th:block th:fragment="alerts">
     <div th:if="${adminSuccess}" class="alert success" role="status" th:text="${adminSuccess}">Erfolg.</div>
-    <div th:if="${adminError}" class="alert error" role="alert" th:text="${adminError}">Fehler.</div>
+    <div th:if="${adminError}" class="alert error" role="alert">
+        <span th:text="${adminError}">Fehler.</span>
+        <a th:if="${adminErrorUrl}" th:href="@{${adminErrorUrl}}" th:text="${adminErrorLink}">Verwendung anzeigen</a>
+    </div>
 </th:block>
 </body>
 </html>

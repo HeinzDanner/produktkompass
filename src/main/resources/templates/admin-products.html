@@ -14,7 +14,7 @@
     <section class="box">
         <div class="admin-heading">
             <h1>Produkte</h1>
-            <a th:href="@{/admin/products/new}" class="button primary">Neues Produkt</a>
+            <a th:href="@{${newProductUrl}}" class="button primary">Neues Produkt</a>
         </div>
         <th:block th:replace="~{fragments/admin-list :: search('/admin/products', 'adminProductQuery', 'Produkte suchen',
                 'Produkt, Marke, Unternehmen oder Kategorie', ${selectedQuery}, ~{::#qualityFilter})}">
@@ -24,6 +24,17 @@
                     <option th:each="filter : ${qualityFilters}" th:value="${filter.name()}"
                             th:selected="${filter == selectedQuality}" th:text="${filter.displayName}">Alle Produkte</option>
                 </select>
+                <th:block th:each="assignment : ${ { {'Brand', 'Marke', 'brands'}, {'Company', 'Unternehmen', 'companies'},
+                        {'Category', 'Kategorie', 'categories'}, {'Source', 'Quelle', 'sources'} } }">
+                    <label th:for="${'filter' + assignment[0] + 'Id'}" th:text="${assignment[1]}">Zuordnung</label>
+                    <select th:id="${'filter' + assignment[0] + 'Id'}" th:name="${'filter' + assignment[0] + 'Id'}"
+                            th:data-lookup-url="@{${'/api/v1/' + assignment[2]}}" th:aria-label="${assignment[1]}">
+                        <option value="">Alle</option>
+                        <option th:each="option : ${#vars[assignment[0].toLowerCase() + 'Options']}"
+                                th:value="${option.id}" th:text="${option.name}"
+                                th:selected="${option.id.toString() == selectionParameters['filter' + assignment[0] + 'Id']}"></option>
+                    </select>
+                </th:block>
                 <input th:if="${productPage.size != 20}" type="hidden" name="size" th:value="${productPage.size}">
             </span>
         </th:block>
@@ -49,7 +60,7 @@
                 </thead>
                 <tbody>
                 <tr th:each="row : ${productRows}">
-                    <td><a th:href="@{/admin/products/{id}/edit(id=${row.product.id})}" th:text="${row.product.name}">Produkt</a></td>
+                    <td><a th:href="@{${row.editUrl}}" th:text="${row.product.name}">Produkt</a></td>
                     <td th:text="${row.product.brand != null ? row.product.brand.name : '–'}">Marke</td>
                     <td th:text="${row.product.company != null ? row.product.company.name : '–'}">Unternehmen</td>
                     <td th:text="${row.categories.isEmpty() ? '–' : row.categories}" th:title="${row.allCategories}">Kategorien</td>
@@ -65,5 +76,6 @@
         <nav th:replace="~{fragments/admin-list :: pager(${productPage}, ${previousUrl}, ${nextUrl}, 'Admin-Produktergebnisse')}"></nav>
     </section>
 </main>
+<script th:src="@{/js/lookup-picker.js}" type="module"></script>
 </body>
 </html>

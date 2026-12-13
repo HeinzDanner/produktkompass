@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${savedList.header.name + ' – ProduktKompass'}">Einkaufsliste</title>
+    <title th:text="${savedList.header.name + ' – Händlerliste – ProduktKompass'}">Händlerliste</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
     <section class="box">
-        <h1 th:text="${savedList.header.name}">Einkaufsliste</h1>
+        <h1 th:text="${savedList.header.name}">Händlerliste</h1>
         <div th:if="${success}" class="alert success" th:text="${success}">Liste gespeichert.</div>
         <p th:text="${savedList.header.catalogName + ' · erstellt ' + #temporals.format(savedList.header.createdAt, 'dd.MM.yyyy HH:mm')}">
             Händler und Erstelldatum
@@ -39,11 +39,11 @@
         </div>
         <p class="actions">
             <a class="button primary" th:href="@{/cart/retailer-lists/{id}/export.csv(id=${savedList.header.id})}">
-                Einkaufsliste als CSV exportieren
+                Händlerliste als CSV exportieren
             </a>
             <a class="button secondary" th:href="@{/cart/retailer-list}">Weitere Liste erstellen</a>
-            <a class="button secondary" th:href="@{/cart}">Zum Warenkorb</a>
-            <a class="button secondary" th:href="@{/account} + '#einkaufslisten'">Alle Einkaufslisten</a>
+            <a class="button secondary" th:href="@{/cart}">Zur Einkaufsliste</a>
+            <a class="button secondary" th:href="@{/account} + '#einkaufslisten'">Gespeicherte Händlerlisten</a>
         </p>
     </section>
 </main>

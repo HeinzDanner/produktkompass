@@ -50,7 +50,7 @@ public class RetailerShoppingListService {
         }
         var quantities = cart.quantities(username);
         if (quantities.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Der Warenkorb ist leer.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Die Einkaufsliste ist leer.");
         }
         var preferenceSelection = preferences.load(username);
         var resolved = tagCatalog.resolve(username, preferenceSelection.preferred(),
@@ -60,7 +60,7 @@ public class RetailerShoppingListService {
         var items = new ArrayList<CartLine>();
         for (var entry : quantities.entrySet()) {
             Product source = products.findByIdWithDetails(entry.getKey()).orElseThrow(() ->
-                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Warenkorbprodukt wurde nicht gefunden."));
+                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Produkt aus der Einkaufsliste wurde nicht gefunden."));
             List<RetailerProductMatcher.Suggestion> suggestions = matcher.suggest(source, retailerProducts, resolved);
             Long storedProductId = cachedMatches.get(source.getId());
             Long cachedProductId = storedProductId;
@@ -80,7 +80,7 @@ public class RetailerShoppingListService {
         }
         var quantities = cart.quantities(username);
         if (quantities.isEmpty() || !quantities.keySet().equals(selections.keySet())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Die Auswahl passt nicht zum aktuellen Warenkorb.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Die Auswahl passt nicht zur aktuellen Einkaufsliste.");
         }
         if (catalogs.findCatalog(catalogCode).filter(catalog -> catalog.productCount() > 0).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Händlerkatalog nicht gefunden.");
@@ -93,7 +93,7 @@ public class RetailerShoppingListService {
         var sourceNames = new java.util.LinkedHashMap<Long, String>();
         for (Long sourceId : selections.keySet()) {
             Product source = products.findByIdWithDetails(sourceId).orElseThrow(() ->
-                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Warenkorbprodukt wurde nicht gefunden."));
+                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Produkt aus der Einkaufsliste wurde nicht gefunden."));
             sourceNames.put(sourceId, source.getName());
             String selected = selections.get(sourceId);
             if (!selected.equals("manual")) {
@@ -133,7 +133,7 @@ public class RetailerShoppingListService {
     @Transactional(readOnly = true)
     public SavedList get(String username, long id) {
         var header = catalogs.findList(username, id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Einkaufsliste nicht gefunden."));
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Händlerliste nicht gefunden."));
         return new SavedList(header, catalogs.findListItems(id));
     }
 

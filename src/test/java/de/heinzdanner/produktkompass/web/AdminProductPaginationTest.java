@@ -76,8 +76,8 @@ class AdminProductPaginationTest {
                     .andExpect(status().isOk()).andReturn();
             assertThat(result.getModelAndView().getViewName()).isEqualTo("admin-products");
             assertThat(result.getResponse().getContentAsString())
-                    .contains("href=\"/admin/products/" + fixtures.getFirst().getId() + "/edit\"",
-                            "href=\"/admin/products/new\"", "action=\"/admin/products\"",
+                    .contains("href=\"/admin/products/" + fixtures.getFirst().getId() + "/edit?query=000%20admin%20page\"",
+                            "href=\"/admin/products/new?query=000%20admin%20page", "action=\"/admin/products\"",
                             "aria-current=\"page\">Produkte</a>", "page=1\">Weiter</a>")
                     .doesNotContain("#product-editor", "/delete\"", "Datenqualitätswarnungen");
             mvc.perform(get("/admin/products/" + fixtures.getFirst().getId() + "/edit")

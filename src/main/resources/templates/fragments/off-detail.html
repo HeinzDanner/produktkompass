@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="de" xmlns:th="http://www.thymeleaf.org">
 <body>
+<aside th:fragment="editor(data, view)" class="box admin-off-panel" aria-labelledby="offEditorHeading">
+    <h2 id="offEditorHeading">Angaben laut Open Food Facts
+        <small class="off-source-marker" aria-label="Quelle: Open Food Facts">OFF</small>
+    </h2>
+    <p class="hint">Diese Angaben dienen nur als Referenz. Sie werden nicht automatisch in den App-Katalog übernommen.</p>
+    <dl class="detail-list">
+        <dt>OFF-Marke</dt>
+        <dd th:text="${view.brands.isEmpty() ? 'Keine Angabe' : #strings.listJoin(view.brands, ', ')}"></dd>
+        <dt>OFF-Kategorien</dt>
+        <dd th:text="${data.categories ?: (data.categoryTags ?: 'Keine Angabe')}"></dd>
+        <dt>Nutri-Score</dt>
+        <dd th:text="${view.nutriScore ?: 'Keine Angabe'}"></dd>
+        <dt>Labels</dt>
+        <dd th:replace="~{fragments/off-detail :: tags(${view.labels})}"></dd>
+        <dt>Packungsgröße</dt>
+        <dd th:text="${view.quantity ?: 'Keine Angabe'}"></dd>
+    </dl>
+</aside>
 <!--/* Normalized OFF tags; the stored raw tag stays visible, untranslated tags are marked as such. */-->
 <dd th:fragment="tags(tags)">
     <th:block th:if="${tags == null or tags.isEmpty()}">Keine Angabe</th:block>

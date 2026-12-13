@@ -1859,3 +1859,31 @@ button.danger:hover {
 .admin-danger-zone {
     border-color: #fecaca;
 }
+.admin-editor-layout {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+}
+
+.admin-editor-layout > .box {
+    min-width: 0;
+}
+
+.admin-form fieldset {
+    min-width: 0;
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: .5rem;
+    padding: 1rem;
+    margin: 0 0 1rem;
+}
+
+.admin-form legend {
+    font-weight: 700;
+    padding: 0 .4rem;
+}
+
+@media (min-width: 1000px) {
+    .admin-editor-layout:has(.admin-off-panel) {
+        grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    }
+}

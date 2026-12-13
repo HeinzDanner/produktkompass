@@ -4,6 +4,8 @@
 <!--/* Product form fields shared by the new and edit pages; must be placed inside a form with th:object="${productRequest}".
        Selects with data-lookup-url are enhanced by lookup-picker.js and work as plain selects without JavaScript. */-->
 <th:block th:fragment="fields">
+    <fieldset>
+    <legend>Grunddaten</legend>
     <div class="form-row">
         <label for="name">Name</label>
         <input id="name" type="text" th:field="*{name}" required>
@@ -14,29 +16,6 @@
         <label for="description">Beschreibung</label>
         <textarea id="description" th:field="*{description}" rows="4"></textarea>
         <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Fehler</span>
-    </div>
-
-    <div class="form-row">
-        <label for="brandId">Marke</label>
-        <select id="brandId" th:field="*{brandId}" th:data-lookup-url="@{/api/v1/brands}" aria-label="Marke">
-            <option value="">Keine Marke</option>
-            <option th:each="brand : ${brandOptions}" th:value="${brand.id}" th:text="${brand.name}"></option>
-        </select>
-    </div>
-
-    <div class="form-row">
-        <label for="companyId">Unternehmen</label>
-        <select id="companyId" th:field="*{companyId}" th:data-lookup-url="@{/api/v1/companies}" aria-label="Unternehmen">
-            <option value="">Kein Unternehmen</option>
-            <option th:each="company : ${companyOptions}" th:value="${company.id}" th:text="${company.name}"></option>
-        </select>
-    </div>
-
-    <div class="form-row">
-        <label for="nutritionGrade">Nutri-Score</label>
-        <select id="nutritionGrade" th:field="*{nutritionGrade}">
-            <option th:each="grade : ${nutritionGrades}" th:value="${grade}" th:text="${grade.displayName}"></option>
-        </select>
     </div>
 
     <div class="form-row">
@@ -51,7 +30,40 @@
         <label for="packageSize">Packungsgröße</label>
         <input id="packageSize" type="text" th:field="*{packageSize}" placeholder="z. B. 1 l oder 450 g">
     </div>
+    </fieldset>
 
+    <fieldset>
+    <legend>Zuordnung</legend>
+    <div class="form-row">
+        <label for="brandId">Marke</label>
+        <select id="brandId" th:field="*{brandId}" th:data-lookup-url="@{/api/v1/brands}" aria-label="Marke">
+            <option value="">Keine Marke</option>
+            <option th:each="brand : ${brandOptions}" th:value="${brand.id}" th:text="${brand.name}"></option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="companyId">Unternehmen</label>
+        <select id="companyId" th:field="*{companyId}" th:data-lookup-url="@{/api/v1/companies}" aria-label="Unternehmen">
+            <option value="">Kein Unternehmen</option>
+            <option th:each="company : ${companyOptions}" th:value="${company.id}" th:text="${company.name}"></option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="categoryIds">Kategorien</label>
+        <select id="categoryIds" th:field="*{categoryIds}" multiple="multiple" size="6" th:data-lookup-url="@{/api/v1/categories}" aria-label="Kategorien">
+            <option th:each="category : ${categoryOptions}" th:value="${category.id}" th:text="${category.name}"></option>
+        </select>
+    </div>
+    </fieldset>
+
+    <fieldset>
+    <legend>Eigenschaften</legend>
+    <div class="form-row">
+        <label for="nutritionGrade">Nutri-Score</label>
+        <select id="nutritionGrade" th:field="*{nutritionGrade}">
+            <option th:each="grade : ${nutritionGrades}" th:value="${grade}" th:text="${grade.displayName}"></option>
+        </select>
+    </div>
     <div class="form-row">
         <label for="madeInGermany">Hersteller aus Deutschland</label>
         <select id="madeInGermany" th:field="*{madeInGermany}">
@@ -76,19 +88,49 @@
         </select>
     </div>
 
-    <div class="form-row">
-        <label for="categoryIds">Kategorien</label>
-        <select id="categoryIds" th:field="*{categoryIds}" multiple="multiple" size="6" th:data-lookup-url="@{/api/v1/categories}" aria-label="Kategorien">
-            <option th:each="category : ${categoryOptions}" th:value="${category.id}" th:text="${category.name}"></option>
-        </select>
-    </div>
+    </fieldset>
 
+    <fieldset>
+    <legend>Quellen</legend>
     <div class="form-row">
         <label for="sourceIds">Quellen</label>
         <select id="sourceIds" th:field="*{sourceIds}" multiple="multiple" size="6" th:data-lookup-url="@{/api/v1/sources}" aria-label="Quellen">
             <option th:each="source : ${sourceOptions}" th:value="${source.id}" th:text="${source.name}"></option>
         </select>
     </div>
+    </fieldset>
+
+    <fieldset th:if="${productId != null}">
+    <legend>Alternativen</legend>
+    <div class="form-row">
+        <label for="alternativeProductIds">Alternative Produkte</label>
+        <label for="alternativeSearch">Weitere Alternativen suchen</label>
+        <input id="alternativeSearch" type="search" placeholder="Produktname oder Stichwort">
+        <div class="actions" id="alternativePicker" th:attr="data-product-id=${productId}"
+             th:data-search-url="@{/api/v1/products/search}">
+            <button id="alternativeSearchButton" type="button" class="button secondary">Suchen</button>
+            <button id="alternativePrevious" type="button" class="button secondary" disabled>Zurück</button>
+            <button id="alternativeNext" type="button" class="button secondary" disabled>Weiter</button>
+        </div>
+        <p id="alternativeSearchStatus" class="hint" role="status" aria-live="polite">
+            Die ersten 20 Produkte und bereits gewählte Alternativen werden angezeigt.
+            Zum Laden weiterer Ergebnisse ist JavaScript erforderlich.
+        </p>
+        <p class="hint">Mehrfachauswahl mit Strg/Cmd. Ausgewählte Produkte bleiben beim Suchen erhalten.</p>
+        <select id="alternativeProductIds" th:field="*{alternativeProductIds}" multiple="multiple" size="6">
+            <option th:each="candidate : ${allProducts}" th:if="${candidate.id != productId}"
+                    th:value="${candidate.id}" th:text="${candidate.name}"></option>
+        </select>
+    </div>
+    </fieldset>
 </th:block>
+<th:block th:fragment="context">
+    <input th:each="parameter : ${selectionParameters}" type="hidden" th:name="${parameter.key}" th:value="${parameter.value}">
+</th:block>
+<div th:fragment="saveButtons(label)" class="actions">
+    <th:block th:replace="~{fragments/product-form :: context}"></th:block>
+    <button type="submit" name="action" value="SAVE" class="button primary" th:text="${label}">Speichern</button>
+    <button type="submit" name="action" value="NEXT" class="button secondary">Speichern und nächstes</button>
+</div>
 </body>
 </html>

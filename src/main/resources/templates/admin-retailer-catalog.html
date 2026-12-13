@@ -12,8 +12,8 @@
     <nav th:replace="~{fragments/admin-nav :: subnav('retailer-catalog')}"></nav>
     <section class="box">
         <h1>Händlerkatalog importieren</h1>
-        <p>Der Import ersetzt den bisherigen Snapshot dieses Händlercodes. Warenkörbe und bereits gespeicherte
-            Einkaufslisten werden nicht verändert.</p>
+        <p>Der Import ersetzt den bisherigen Snapshot dieses Händlercodes. Einkaufslisten und bereits gespeicherte
+            Händlerlisten werden nicht verändert.</p>
         <p class="hint">Nur Daten verwenden, deren Import und Nutzung du verantworten darfst. Es gibt keinen
             automatischen Abruf bei Lidl oder einem anderen Händler.</p>
         <div th:if="${adminSuccess}" class="alert success" th:text="${adminSuccess}">Erfolg.</div>

@@ -1,6 +1,7 @@
 package de.heinzdanner.produktkompass.web;
 
 import de.heinzdanner.produktkompass.audit.AuditLogService;
+import de.heinzdanner.produktkompass.product.AdminProductFilter;
 import de.heinzdanner.produktkompass.product.BrandService;
 import de.heinzdanner.produktkompass.product.Category;
 import de.heinzdanner.produktkompass.product.CategoryService;
@@ -16,10 +17,13 @@ import de.heinzdanner.produktkompass.product.ProductService;
 import de.heinzdanner.produktkompass.product.Source;
 import de.heinzdanner.produktkompass.product.SourceService;
 import de.heinzdanner.produktkompass.product.dto.ProductRequest;
+import de.heinzdanner.produktkompass.product.dto.OpenFoodFactsView;
 import de.heinzdanner.produktkompass.report.ProductReportService;
 import de.heinzdanner.produktkompass.report.ReportStatus;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +38,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Controller
@@ -78,7 +83,24 @@ public class AdminController {
 
     /** One row of the admin product table. */
     public record AdminProductRow(Product product, String categories, String allCategories,
-                                  int sourceCount, List<ProductQualityFilter> gaps) {
+                                  int sourceCount, List<ProductQualityFilter> gaps, String editUrl) {
+    }
+
+    public enum SaveAction { SAVE, NEXT }
+
+    @ModelAttribute("selection")
+    public AdminProductFilter selection(@RequestParam(defaultValue = "") String query,
+                                        @RequestParam(defaultValue = "ALL") ProductQualityFilter quality,
+                                        @RequestParam(required = false) Long filterBrandId,
+                                        @RequestParam(required = false) Long filterCompanyId,
+                                        @RequestParam(required = false) Long filterCategoryId,
+                                        @RequestParam(required = false) Long filterSourceId) {
+        for (Long id : new Long[]{filterBrandId, filterCompanyId, filterCategoryId, filterSourceId}) {
+            if (id != null && id <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Filter-IDs müssen positiv sein.");
+            }
+        }
+        return new AdminProductFilter(query, quality, filterBrandId, filterCompanyId, filterCategoryId, filterSourceId);
     }
 
     @GetMapping("/admin")
@@ -112,28 +134,35 @@ public class AdminController {
     }
 
     @GetMapping("/admin/products")
-    public String productList(@RequestParam(defaultValue = "") String query,
-                              @RequestParam(defaultValue = "ALL") ProductQualityFilter quality,
+    public String productList(@ModelAttribute("selection") AdminProductFilter selection,
                               @RequestParam(defaultValue = "0") int page,
                               @RequestParam(defaultValue = "20") int size,
                               Model model) {
-        var productPage = productService.getAdminProductPage(query, quality, page, size);
-        Map<String, String> filters = new LinkedHashMap<>();
-        filters.put("query", query);
-        filters.put("quality", quality == ProductQualityFilter.ALL ? "" : quality.name());
+        var productPage = productService.getAdminProductPage(selection, page, size);
+        Map<String, String> filters = AdminListLinks.productFilters(selection);
         filters.put("size", size == 20 ? "" : String.valueOf(size));
 
         model.addAttribute("productPage", productPage);
-        model.addAttribute("productRows", productPage.getContent().stream().map(this::toRow).toList());
-        model.addAttribute("selectedQuery", query);
-        model.addAttribute("selectedQuality", quality);
+        model.addAttribute("productRows", productPage.getContent().stream().map(product -> toRow(product, selection)).toList());
+        model.addAttribute("selectedQuery", selection.query());
+        model.addAttribute("selectedQuality", selection.quality());
+        model.addAttribute("selectionParameters", AdminListLinks.productFilters(selection));
+        model.addAttribute("brandOptions", brandService.getBrandOptions(ids(selection.brandId())));
+        model.addAttribute("companyOptions", companyService.getCompanyOptions(ids(selection.companyId())));
+        model.addAttribute("categoryOptions", categoryService.getCategoryOptions(ids(selection.categoryId())));
+        model.addAttribute("sourceOptions", sourceService.getSourceOptions(ids(selection.sourceId())));
+        model.addAttribute("newProductUrl", AdminListLinks.url("/admin/products/new", filters));
         model.addAttribute("qualityFilters", ProductQualityFilter.values());
         model.addAttribute("previousUrl", AdminListLinks.pageUrl("/admin/products", filters, productPage.getNumber() - 1));
         model.addAttribute("nextUrl", AdminListLinks.pageUrl("/admin/products", filters, productPage.getNumber() + 1));
         return "admin-products";
     }
 
-    private AdminProductRow toRow(Product product) {
+    private static List<Long> ids(Long id) {
+        return id == null ? List.of() : List.of(id);
+    }
+
+    private AdminProductRow toRow(Product product, AdminProductFilter selection) {
         List<String> names = product.getCategories().stream()
                 .map(Category::getName)
                 .sorted(Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
@@ -143,39 +172,47 @@ public class AdminController {
             visible += " +" + (names.size() - VISIBLE_CATEGORIES);
         }
         return new AdminProductRow(product, visible, String.join(", ", names),
-                product.getSources().size(), ProductQualityFilter.gapsOf(product));
+                product.getSources().size(), ProductQualityFilter.gapsOf(product),
+                AdminListLinks.url("/admin/products/" + product.getId() + "/edit", AdminListLinks.productFilters(selection)));
     }
 
     @GetMapping("/admin/products/new")
-    public String newProductForm(Model model) {
+    public String newProductForm(@ModelAttribute("selection") AdminProductFilter selection, Model model) {
         if (!model.containsAttribute("productRequest")) {
             model.addAttribute("productRequest", emptyProductRequest());
         }
         populateSharedLists(model);
+        populateProductContext(model, selection, null);
         return "admin-product-new";
     }
 
     @PostMapping("/admin/products")
     public String createProduct(@Valid @ModelAttribute("productRequest") ProductRequest productRequest,
                                 BindingResult bindingResult,
+                                @ModelAttribute("selection") AdminProductFilter selection,
+                                @RequestParam(defaultValue = "SAVE") SaveAction action,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             populateSharedLists(model);
+            populateProductContext(model, selection, null);
             return "admin-product-new";
         }
 
-        productService.createProduct(productRequest);
+        Product created = productService.createProduct(productRequest);
         redirectAttributes.addFlashAttribute(SUCCESS, "Produkt wurde angelegt.");
-        return PRODUCT_LIST_REDIRECT;
+        return afterSave(selection, action, action == SaveAction.NEXT
+                ? productService.getNextAdminProductId(selection, created.getName(), created.getId()) : Optional.empty(),
+                redirectAttributes);
     }
 
     @GetMapping("/admin/products/{id}/edit")
-    public String editProductForm(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+    public String editProductForm(@PathVariable Long id, @ModelAttribute("selection") AdminProductFilter selection,
+                                  Model model, RedirectAttributes redirectAttributes) {
         Product product = productService.getProductById(id).orElse(null);
         if (product == null) {
             redirectAttributes.addFlashAttribute(ERROR, PRODUCT_NOT_FOUND);
-            return PRODUCT_LIST_REDIRECT;
+            return productListRedirect(selection);
         }
 
         if (!model.containsAttribute("productRequest")) {
@@ -184,6 +221,7 @@ public class AdminController {
         model.addAttribute("productId", id);
         populateSharedLists(model);
         populateAlternativeOptions(model, id, (ProductRequest) model.getAttribute("productRequest"));
+        populateProductContext(model, selection, product);
         return "admin-product-edit";
     }
 
@@ -191,39 +229,73 @@ public class AdminController {
     public String updateProduct(@PathVariable Long id,
                                 @Valid @ModelAttribute("productRequest") ProductRequest productRequest,
                                 BindingResult bindingResult,
+                                @ModelAttribute("selection") AdminProductFilter selection,
+                                @RequestParam(defaultValue = "SAVE") SaveAction action,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        Product original = productService.getProductById(id).orElse(null);
+        if (original == null) {
+            redirectAttributes.addFlashAttribute(ERROR, PRODUCT_NOT_FOUND);
+            return productListRedirect(selection);
+        }
         if (bindingResult.hasErrors()) {
             model.addAttribute("productId", id);
             populateSharedLists(model);
             populateAlternativeOptions(model, id, productRequest);
+            populateProductContext(model, selection, original);
             return "admin-product-edit";
         }
 
+        Optional<Long> next = action == SaveAction.NEXT
+                ? productService.getNextAdminProductId(selection, original.getName(), id) : Optional.empty();
         if (productService.updateProduct(id, productRequest).isEmpty()) {
             redirectAttributes.addFlashAttribute(ERROR, PRODUCT_NOT_FOUND);
+            return productListRedirect(selection);
         } else {
             redirectAttributes.addFlashAttribute(SUCCESS, "Produkt wurde aktualisiert.");
         }
-        return PRODUCT_LIST_REDIRECT;
+        return afterSave(selection, action, next, redirectAttributes);
     }
 
     @PostMapping("/admin/products/{id}/delete")
     public String deleteProduct(@PathVariable Long id,
                                 @RequestParam(defaultValue = "false") boolean confirm,
+                                @ModelAttribute("selection") AdminProductFilter selection,
                                 RedirectAttributes redirectAttributes) {
         if (!confirm) {
             redirectAttributes.addFlashAttribute(ERROR,
                     "Bitte bestätige das Löschen mit dem Häkchen „Ja, endgültig löschen“.");
-            redirectAttributes.addAttribute("id", id);
-            return "redirect:/admin/products/{id}/edit";
+            return "redirect:" + AdminListLinks.url("/admin/products/" + id + "/edit", AdminListLinks.productFilters(selection));
         }
         if (productService.deleteProduct(id)) {
             redirectAttributes.addFlashAttribute(SUCCESS, "Produkt wurde gelöscht.");
         } else {
             redirectAttributes.addFlashAttribute(ERROR, PRODUCT_NOT_FOUND);
         }
-        return PRODUCT_LIST_REDIRECT;
+        return productListRedirect(selection);
+    }
+
+    private static String productListRedirect(AdminProductFilter selection) {
+        return "redirect:" + AdminListLinks.url("/admin/products", AdminListLinks.productFilters(selection));
+    }
+
+    private static String afterSave(AdminProductFilter selection, SaveAction action, Optional<Long> next,
+                                    RedirectAttributes redirect) {
+        if (action == SaveAction.NEXT) {
+            if (next.isPresent()) {
+                return "redirect:" + AdminListLinks.url("/admin/products/" + next.get() + "/edit",
+                        AdminListLinks.productFilters(selection));
+            }
+            redirect.addFlashAttribute(SUCCESS, "Keine weiteren Produkte in dieser Auswahl.");
+        }
+        return productListRedirect(selection);
+    }
+
+    private static void populateProductContext(Model model, AdminProductFilter selection, Product product) {
+        model.addAttribute("selectionParameters", AdminListLinks.productFilters(selection));
+        model.addAttribute("listUrl", AdminListLinks.url("/admin/products", AdminListLinks.productFilters(selection)));
+        model.addAttribute("offData", product == null ? null : product.getOpenFoodFactsData());
+        model.addAttribute("offView", product == null ? null : OpenFoodFactsView.from(product.getOpenFoodFactsData()));
     }
 
     private static ProductRequest emptyProductRequest() {

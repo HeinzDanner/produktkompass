@@ -65,7 +65,7 @@ class ProductDeletionIntegrationTest {
 
         String edit = mvc.perform(get("/admin/products/" + targetId + "/edit").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(edit).contains("Es wird auch aus Favoriten, Tags, Warenkörben und");
+        assertThat(edit).contains("Es wird auch aus Favoriten, Tags, Einkaufslisten und");
 
         mvc.perform(post("/admin/products/" + targetId + "/delete").with(user("admin").roles("ADMIN"))
                         .with(csrf()).param("confirm", "true"))

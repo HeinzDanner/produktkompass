@@ -13,10 +13,12 @@
     <nav th:replace="~{fragments/admin-nav :: subnav('brands')}"></nav>
     <section class="box">
         <h1>Marke bearbeiten</h1>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
         <p><a th:href="@{/admin/brands}">&larr; Zur Markenliste</a></p>
 
         <form th:replace="~{fragments/master-forms :: nameDescription(${'/admin/brands/' + brandId}, 'brandRequest', 'brand', 'Änderungen speichern')}"></form>
     </section>
+    <section th:replace="~{fragments/master-delete :: delete('/admin/brands', ${brandId}, 'Marke')}"></section>
 </main>
 </body>
 </html>

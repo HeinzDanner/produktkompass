@@ -13,10 +13,10 @@
     <nav th:replace="~{fragments/admin-nav :: subnav('products')}"></nav>
     <section class="box">
         <h1>Neues Produkt anlegen</h1>
-        <p><a th:href="@{/admin/products}">&larr; Zur Produktliste</a></p>
+        <p><a th:href="@{${listUrl}}">&larr; Zurück zur Liste</a></p>
         <form th:action="@{/admin/products}" th:object="${productRequest}" method="post" class="admin-form">
             <th:block th:replace="~{fragments/product-form :: fields}"></th:block>
-            <button type="submit" class="button primary">Produkt speichern</button>
+            <div th:replace="~{fragments/product-form :: saveButtons('Produkt speichern')}"></div>
         </form>
     </section>
 </main>

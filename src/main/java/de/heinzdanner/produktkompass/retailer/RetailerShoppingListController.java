@@ -69,7 +69,7 @@ public class RetailerShoppingListController {
                     "Ungültige Produktauswahl.", exception);
         }
         long id = lists.create(principal.getName(), catalogCode, name, selections);
-        redirect.addFlashAttribute("success", "Einkaufsliste wurde gespeichert.");
+        redirect.addFlashAttribute("success", "Händlerliste wurde gespeichert.");
         return "redirect:/cart/retailer-lists/" + id;
     }
 
@@ -96,12 +96,12 @@ public class RetailerShoppingListController {
                         spreadsheetSafe(item.productUrl()));
             }
         } catch (IOException exception) {
-            throw new IllegalStateException("Einkaufsliste konnte nicht als CSV erstellt werden.", exception);
+            throw new IllegalStateException("Händlerliste konnte nicht als CSV erstellt werden.", exception);
         }
         byte[] body = ("\uFEFF" + writer).getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename("einkaufsliste-" + id + ".csv").build().toString())
+                        .filename("haendlerliste-" + id + ".csv").build().toString())
                 .body(body);
     }
 

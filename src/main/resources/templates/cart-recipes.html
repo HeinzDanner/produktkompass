@@ -10,23 +10,23 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
     <section class="box">
-        <h1>Was kann ich mit meinem Warenkorb kochen?</h1>
+        <h1>Was kann ich mit meiner Einkaufsliste kochen?</h1>
         <p th:if="${recipeError}" role="alert" class="alert error" th:text="${recipeError}"></p>
         <p>Mealie sucht in den Rezepten deiner lokal eingerichteten Instanz. Es werden keine neuen Rezepte generiert.</p>
-        <p class="alert warning">Ein Warenkorb ist kein Vorratsnachweis. Packungsanzahl ist keine Zutatenmenge.
+        <p class="alert warning">Eine Einkaufsliste ist kein Vorratsnachweis. Packungsanzahl ist keine Zutatenmenge.
             Vorlieben und Allergene werden nicht auf Rezepte übertragen; fehlende Angaben bedeuten nicht „frei davon“.
             Zutaten, Mengen, Geräte und Eignung bitte selbst prüfen.</p>
         <p th:if="${!configured and recipeError == null}">Mealie ist noch nicht eingerichtet. Für die lokale Anbindung müssen
             MEALIE_BASE_URL und MEALIE_API_TOKEN beim Start der Anwendung konfiguriert werden.</p>
-        <p th:if="${items.isEmpty() and recipeError == null}">Dein Warenkorb ist leer.</p>
+        <p th:if="${items.isEmpty() and recipeError == null}">Deine Einkaufsliste ist leer.</p>
         <p th:if="${configured and foods.isEmpty()}">In Mealie sind noch keine strukturierten Zutaten vorhanden.
             Lege dort Zutaten an und verwende sie in deinen Rezepten.</p>
         <form th:if="${configured and !items.isEmpty() and !foods.isEmpty()}"
               method="post" th:action="@{/cart/recipes}" class="admin-form">
             <p>Ordne jedes Produkt bewusst einer Zutat zu oder überspringe es. Erst mit dem Button werden die
-                ausgewählten Zutaten-IDs an Mealie übermittelt. Der Warenkorb wird nicht verändert.</p>
+                ausgewählten Zutaten-IDs an Mealie übermittelt. Die Einkaufsliste wird nicht verändert.</p>
             <div th:each="item : ${items}">
-                <label th:for="${'food-' + item.id}" th:text="${item.name + ' · Warenkorbmenge: ' + item.quantity}"></label>
+                <label th:for="${'food-' + item.id}" th:text="${item.name + ' · Menge in der Einkaufsliste: ' + item.quantity}"></label>
                 <select th:id="${'food-' + item.id}" th:name="${'food_' + item.id}" required>
                     <option value="" disabled th:selected="${selected[item.id] == null}">Zutat auswählen</option>
                     <option value="skip" th:selected="${selected[item.id] == 'skip'}">Bewusst überspringen</option>
@@ -55,7 +55,7 @@
         <p>Öffne das gewünschte Rezept in deiner Mealie-Instanz für Zubereitung und Mengenangaben.</p>
     </section>
     <p><a th:if="${recipeError}" th:href="@{/cart/recipes}">Zuordnung erneut öffnen</a></p>
-    <p><a th:href="@{/cart}">Zurück zum Warenkorb</a></p>
+    <p><a th:href="@{/cart}">Zurück zur Einkaufsliste</a></p>
 </main>
 </body>
 </html>

@@ -17,10 +17,12 @@ public class BrandService {
 
     private final BrandRepository brandRepository;
     private final AuditLogService auditLogService;
+    private final MasterDataUsageService usageService;
 
-    public BrandService(BrandRepository brandRepository, AuditLogService auditLogService) {
+    public BrandService(BrandRepository brandRepository, AuditLogService auditLogService, MasterDataUsageService usageService) {
         this.brandRepository = brandRepository;
         this.auditLogService = auditLogService;
+        this.usageService = usageService;
     }
 
     public List<Brand> getAllBrands() {
@@ -66,6 +68,7 @@ public class BrandService {
             return false;
         }
 
+        usageService.requireUnused(MasterDataUsageService.Type.BRAND, id);
         brandRepository.deleteById(id);
         auditLogService.logAction("Brand", id, "DELETE", "Deleted brand with id: " + id);
         return true;

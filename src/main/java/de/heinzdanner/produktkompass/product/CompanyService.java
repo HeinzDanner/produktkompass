@@ -17,10 +17,12 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final AuditLogService auditLogService;
+    private final MasterDataUsageService usageService;
 
-    public CompanyService(CompanyRepository companyRepository, AuditLogService auditLogService) {
+    public CompanyService(CompanyRepository companyRepository, AuditLogService auditLogService, MasterDataUsageService usageService) {
         this.companyRepository = companyRepository;
         this.auditLogService = auditLogService;
+        this.usageService = usageService;
     }
 
     public List<Company> getAllCompanies() {
@@ -68,6 +70,7 @@ public class CompanyService {
             return false;
         }
 
+        usageService.requireUnused(MasterDataUsageService.Type.COMPANY, id);
         companyRepository.deleteById(id);
         auditLogService.logAction("Company", id, "DELETE", "Deleted company with id: " + id);
         return true;

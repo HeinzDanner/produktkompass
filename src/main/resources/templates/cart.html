@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Warenkorb – ProduktKompass</title>
+    <title>Einkaufsliste – ProduktKompass</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
@@ -11,11 +11,10 @@
 <main class="container page-content cart-workspace">
     <section class="box cart-sidebar" aria-labelledby="cart-heading">
         <h1 id="cart-heading" data-cart-summary tabindex="-1"
-            th:text="${'Mein Warenkorb (' + items.size() + ')'}"
-            th:aria-label="${'Mein Warenkorb: ' + items.size() + ' Artikel'}">Mein Warenkorb (0)</h1>
+            th:text="${'Meine Einkaufsliste (' + items.size() + ')'}"
+            th:aria-label="${'Meine Einkaufsliste: ' + items.size() + ' Artikel'}">Meine Einkaufsliste (0)</h1>
         <div data-cart-empty th:hidden="${!items.isEmpty()}">
             <p>Noch leer. Such rechts nach Produkten und füge sie mit + hinzu.</p>
-            <p class="hint">Es werden keine Bestellungen ausgelöst.</p>
         </div>
         <div class="cart-list" data-cart-list>
             <article class="cart-list-item" th:each="item : ${items}" th:attr="data-cart-row=${item.id}">
@@ -25,10 +24,10 @@
             </article>
         </div>
         <div class="cart-sidebar-actions" data-cart-actions th:hidden="${items.isEmpty()}">
-            <a class="button primary" th:href="@{/cart/retailer-list}">Händler-Einkaufsliste erstellen</a>
+            <a class="button primary" th:href="@{/cart/retailer-list}">Händlerliste erstellen</a>
             <a th:if="${mealieConfigured}" th:href="@{/cart/recipes}">Rezeptideen (Mealie)</a>
             <a th:if="${savedListCount > 0}" th:href="@{/account} + '#einkaufslisten'"
-               th:text="${'Gespeicherte Listen (' + savedListCount + ')'}">Gespeicherte Listen (1)</a>
+               th:text="${'Gespeicherte Händlerlisten (' + savedListCount + ')'}">Gespeicherte Händlerlisten (1)</a>
         </div>
         <template data-cart-row-template>
             <article class="cart-list-item">
@@ -37,7 +36,7 @@
             </article>
         </template>
     </section>
-    <section class="box cart-search" aria-label="Produktsuche für den Warenkorb">
+    <section class="box cart-search" aria-label="Produktsuche für die Einkaufsliste">
         <form method="post" th:action="@{/cart}" th:attr="data-results-url=@{/cart/results}"
               id="cart-search-form" class="cart-main-search" th:attrappend="data-search-owner=${navUsername}">
             <input type="hidden" name="tagsExplicit" value="true">

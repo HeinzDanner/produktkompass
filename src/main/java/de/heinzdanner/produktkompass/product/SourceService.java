@@ -21,10 +21,12 @@ public class SourceService {
 
     private final SourceRepository sourceRepository;
     private final AuditLogService auditLogService;
+    private final MasterDataUsageService usageService;
 
-    public SourceService(SourceRepository sourceRepository, AuditLogService auditLogService) {
+    public SourceService(SourceRepository sourceRepository, AuditLogService auditLogService, MasterDataUsageService usageService) {
         this.sourceRepository = sourceRepository;
         this.auditLogService = auditLogService;
+        this.usageService = usageService;
     }
 
     public List<Source> getAllSources() {
@@ -72,6 +74,7 @@ public class SourceService {
             return false;
         }
 
+        usageService.requireUnused(MasterDataUsageService.Type.SOURCE, id);
         sourceRepository.deleteById(id);
         auditLogService.logAction("Source", id, "DELETE", "Deleted source with id: " + id);
         return true;

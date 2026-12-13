@@ -13,10 +13,12 @@
     <nav th:replace="~{fragments/admin-nav :: subnav('sources')}"></nav>
     <section class="box">
         <h1>Quelle bearbeiten</h1>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
         <p><a th:href="@{/admin/sources}">&larr; Zur Quellenliste</a></p>
 
         <form th:replace="~{fragments/master-forms :: source(${'/admin/sources/' + sourceId}, 'Änderungen speichern')}"></form>
     </section>
+    <section th:replace="~{fragments/master-delete :: delete('/admin/sources', ${sourceId}, 'Quelle')}"></section>
 </main>
 </body>
 </html>

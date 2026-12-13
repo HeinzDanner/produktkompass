@@ -264,7 +264,7 @@
                 panel.dataset.cartName = item.name;
                 const changeForm = panel.querySelector('form');
                 changeForm.setAttribute('action', changeForm.getAttribute('action').replace(/\/0$/, `/${item.id}`));
-                panel.querySelector('[data-cart-quantity]').setAttribute('aria-label', `Menge im Warenkorb: ${item.name}`);
+                panel.querySelector('[data-cart-quantity]').setAttribute('aria-label', `Menge in der Einkaufsliste: ${item.name}`);
                 panel.querySelector('.cart-increase').setAttribute('aria-label', `Menge erhöhen: ${item.name}`);
                 list.append(row);
             }
@@ -274,8 +274,8 @@
         document.querySelector('[data-cart-empty]').hidden = items.length > 0;
         document.querySelector('[data-cart-actions]').hidden = items.length === 0;
         const summary = document.querySelector('[data-cart-summary]');
-        summary.textContent = `Mein Warenkorb (${items.length})`;
-        summary.setAttribute('aria-label', `Mein Warenkorb: ${items.length} Artikel`);
+        summary.textContent = `Meine Einkaufsliste (${items.length})`;
+        summary.setAttribute('aria-label', `Meine Einkaufsliste: ${items.length} Artikel`);
     });
     arrange();
 })();
