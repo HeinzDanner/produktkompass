@@ -95,6 +95,17 @@ class MealieClientTest {
     }
 
     @Test
+    void configurationRequiresBothBaseUrlAndToken() {
+        for (String baseUrl : List.of("", "   ", "///")) {
+            assertThat(new MealieClient(baseUrl, "test-only-token", new ObjectMapper()).configured()).isFalse();
+        }
+        for (String token : List.of("", "   ")) {
+            assertThat(new MealieClient("http://localhost:9925", token, new ObjectMapper()).configured()).isFalse();
+        }
+        assertThat(client.configured()).isTrue();
+    }
+
+    @Test
     void removesTrailingSlashesWithoutChangingRequestPath() {
         responseBody = "{\"items\":[],\"total_pages\":1}";
         var clientWithSlashes = new MealieClient(

@@ -10,23 +10,29 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content cart-workspace">
     <section class="box cart-sidebar" aria-labelledby="cart-heading">
-        <h1 id="cart-heading">Mein Warenkorb</h1>
-        <p class="hint">Deine persönliche Einkaufsliste. Es werden keine Bestellungen ausgelöst.</p>
-        <p data-cart-empty th:hidden="${!items.isEmpty()}">Dein Warenkorb ist leer.</p>
+        <h1 id="cart-heading" data-cart-summary tabindex="-1"
+            th:text="${'Mein Warenkorb (' + items.size() + ')'}"
+            th:aria-label="${'Mein Warenkorb: ' + items.size() + ' Artikel'}">Mein Warenkorb (0)</h1>
+        <div data-cart-empty th:hidden="${!items.isEmpty()}">
+            <p>Noch leer. Such rechts nach Produkten und füge sie mit + hinzu.</p>
+            <p class="hint">Es werden keine Bestellungen ausgelöst.</p>
+        </div>
         <div class="cart-list" data-cart-list>
             <article class="cart-list-item" th:each="item : ${items}" th:attr="data-cart-row=${item.id}">
-                <a data-cart-item-link th:href="@{/products/{id}(id=${item.id})}" th:text="${item.name}">Produkt</a>
+                <a data-cart-item-link th:href="@{/products/{id}(id=${item.id})}"
+                   th:title="${item.name}" th:text="${item.name}">Produkt</a>
                 <div th:replace="~{fragments/cart-panel :: panel(${item.id}, ${item.name})}"></div>
             </article>
         </div>
-        <p data-cart-summary tabindex="-1" th:text="${items.size() + ' Artikel'}">0 Artikel</p>
-        <a class="button secondary" th:href="@{/products}">Zum Produktkatalog</a>
-        <a class="button secondary" th:href="@{/cart/retailer-list}">Händler-Einkaufsliste erstellen</a>
-        <a class="button secondary" th:href="@{/account} + '#einkaufslisten'">Meine Händler-Einkaufslisten</a>
-        <a class="button secondary" th:href="@{/cart/recipes}">Was kann ich kochen? · Mealie</a>
+        <div class="cart-sidebar-actions" data-cart-actions th:hidden="${items.isEmpty()}">
+            <a class="button primary" th:href="@{/cart/retailer-list}">Händler-Einkaufsliste erstellen</a>
+            <a th:if="${mealieConfigured}" th:href="@{/cart/recipes}">Rezeptideen (Mealie)</a>
+            <a th:if="${savedListCount > 0}" th:href="@{/account} + '#einkaufslisten'"
+               th:text="${'Gespeicherte Listen (' + savedListCount + ')'}">Gespeicherte Listen (1)</a>
+        </div>
         <template data-cart-row-template>
             <article class="cart-list-item">
-                <a data-cart-item-link th:href="@{/products/0}">Produkt</a>
+                <a data-cart-item-link th:href="@{/products/0}" title="Produkt">Produkt</a>
                 <div th:replace="~{fragments/cart-panel :: panel(${0}, 'Produkt')}"></div>
             </article>
         </template>

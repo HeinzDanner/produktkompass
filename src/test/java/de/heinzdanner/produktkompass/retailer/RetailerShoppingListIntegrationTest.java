@@ -57,6 +57,36 @@ class RetailerShoppingListIntegrationTest {
     }
 
     @Test
+    void savedListLinksOnlyShowTheCurrentUsersLists() throws Exception {
+        mvc.perform(get("/cart/retailer-list").with(user("max")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("href=\"/account#einkaufslisten\""))));
+        for (int count = 1; count <= 2; count++) {
+            shoppingLists.create("max", "DEMO", "Synthetic list " + count,
+                    java.util.Map.of(source.getId(), "manual"));
+            mvc.perform(get("/cart").with(user("max")))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("savedListCount", count))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                            "href=\"/account#einkaufslisten\">Gespeicherte Listen (" + count + ")</a>")));
+        }
+        String html = mvc.perform(get("/cart/retailer-list").with(user("max")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String firstSection = html.substring(html.indexOf("<section"), html.indexOf("</section>"));
+        assertThat(firstSection).contains("href=\"/account#einkaufslisten\">Gespeicherte Listen</a>");
+        cart.change("admin", source.getId(), CartService.Action.INCREMENT);
+        for (String route : java.util.List.of("/cart", "/cart/retailer-list")) {
+            mvc.perform(get(route).with(user("admin")))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("savedListCount", 0))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(
+                            org.hamcrest.Matchers.containsString("href=\"/account#einkaufslisten\""))));
+        }
+    }
+
+    @Test
     void sourceLabelsRankAndRenderWithoutPreferencesAndDoNotBecomeHardRequirements() throws Exception {
         preferences.save("max", java.util.List.of(), java.util.List.of());
         source.setLabels(new java.util.HashSet<>(Set.of(ProductLabel.VEGAN, ProductLabel.BIO)));

@@ -11,6 +11,7 @@
 <main class="container page-content">
     <section class="box">
         <h1>Händler-Einkaufsliste erstellen</h1>
+        <p th:if="${savedListCount > 0}"><a th:href="@{/account} + '#einkaufslisten'">Gespeicherte Listen</a></p>
         <p>Wähle einen Katalog. Für jeden Warenkorbartikel werden ähnliche Katalogprodukte vorgeschlagen.
             Die bestehende Einkaufsliste bleibt unverändert.</p>
         <form method="get" th:action="@{/cart/retailer-list}" class="product-search">
@@ -90,7 +91,7 @@
             <button type="submit" class="button primary">Auswahl als neue Liste speichern</button>
         </form>
     </section>
-    <p><a th:href="@{/cart}">Zurück zum Warenkorb</a> · <a th:href="@{/account} + '#einkaufslisten'">Meine Händler-Einkaufslisten</a></p>
+    <p><a th:href="@{/cart}">Zurück zum Warenkorb</a></p>
 </main>
 </body>
 </html>

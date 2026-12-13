@@ -39,6 +39,38 @@ class CartIntegrationTest {
     private String url() { return "/cart/items/" + product.getId(); }
 
     @Test
+    void emptySidebarShowsGuidanceAndHidesActionsWithoutJavaScript() throws Exception {
+        String html = mvc.perform(get("/cart").with(user("max")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("mealieConfigured", false))
+                .andExpect(model().attribute("savedListCount", 0))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains(">Mein Warenkorb (0)</h1>", "aria-label=\"Mein Warenkorb: 0 Artikel\"",
+                        "Noch leer. Such rechts nach Produkten und füge sie mit + hinzu.",
+                        "Es werden keine Bestellungen ausgelöst.", "data-cart-actions hidden=\"hidden\"")
+                .doesNotContain("data-cart-empty hidden", "href=\"/cart/recipes\"",
+                        "href=\"/account#einkaufslisten\"");
+    }
+
+    @Test
+    void populatedSidebarCountsProductsNotQuantitiesAndKeepsCompactAccessibleRows() throws Exception {
+        service.change("max", product.getId(), CartService.Action.INCREMENT);
+        service.change("max", product.getId(), CartService.Action.INCREMENT);
+        String html = mvc.perform(get("/cart").with(user("max")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String sidebar = html.substring(html.indexOf("<section class=\"box cart-sidebar\""), html.indexOf("</section>"));
+        assertThat(sidebar).contains(">Mein Warenkorb (1)</h1>", "aria-label=\"Mein Warenkorb: 1 Artikel\"",
+                        "data-cart-empty hidden=\"hidden\"", "class=\"button primary\" href=\"/cart/retailer-list\"",
+                        ">Händler-Einkaufsliste erstellen</a>", "title=\"Cart fixture\">Cart fixture</a>")
+                .doesNotContain("data-cart-actions hidden", "Zum Produktkatalog", "Meine Händler-Einkaufslisten",
+                        "href=\"/cart/recipes\"", "href=\"/account#einkaufslisten\"");
+        String row = sidebar.substring(sidebar.indexOf("<article"), sidebar.indexOf("</article>"));
+        assertThat(row).doesNotContain("data-cart-minus hidden")
+                .containsPattern("<svg[^>]*data-cart-trash[^>]*\\shidden=\"hidden\"");
+    }
+
+    @Test
     void panelsAreOnlyVisibleForSignedInUsersAndIncludePersistedQuantity() throws Exception {
         mvc.perform(get("/products").param("query", "Cart fixture"))
                 .andExpect(status().isOk()).andExpect(content().string(
@@ -100,8 +132,20 @@ class CartIntegrationTest {
     void supportsFormsWithoutJavaScriptAndSurvivesANewSession() throws Exception {
         mvc.perform(post(url()).with(user("max")).with(csrf()).param("action", "INCREMENT"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/cart"));
-        mvc.perform(get("/cart").session(new MockHttpSession()).with(user("max")))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("Cart fixture")));
+        String html = mvc.perform(get("/cart").session(new MockHttpSession()).with(user("max")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Cart fixture")))
+                .andReturn().getResponse().getContentAsString();
+        String row = html.substring(html.indexOf("<article"), html.indexOf("</article>"));
+        assertThat(row).containsPattern("<span[^>]*data-cart-minus[^>]*\\shidden=\"hidden\"")
+                .doesNotContainPattern("<svg[^>]*data-cart-trash[^>]*\\shidden=");
+        mvc.perform(post(url()).with(user("max")).with(csrf()).param("action", "DECREMENT"))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/cart"));
+        mvc.perform(get("/cart").with(user("max")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Mein Warenkorb (0)</h1>")))
+                .andExpect(content().string(containsString("data-cart-actions hidden=\"hidden\"")));
+        mvc.perform(post(url()).with(user("max")).with(csrf()).param("action", "INCREMENT"))
+                .andExpect(redirectedUrl("/cart"));
         assertThat(jdbc.queryForObject("SELECT quantity FROM cart_items WHERE product_id = ?",
                 Integer.class, product.getId())).isEqualTo(1);
     }

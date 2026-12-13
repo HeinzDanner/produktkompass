@@ -148,6 +148,20 @@ Produkttreffer (12 je Seite). Die Treffer scrollen eigenständig. Bei weniger Pl
 stehen sie unter Warenkorb und Suchsteuerung; auf kleinen Bildschirmen stehen
 alle drei Bereiche untereinander.
 Mengenänderungen synchronisieren Einkaufsliste und Trefferkarten ohne Seitenwechsel.
+Die linke Spalte bleibt auf größeren Bildschirmen sticky und ist etwa 260–300 px breit.
+Pro Artikel stehen der auf zwei Zeilen begrenzte Name (vollständig als Tooltip)
+und ein kompakter Stepper mit mindestens 40 px hohen Buttons nebeneinander.
+„Mein Warenkorb (n)“ zählt unterschiedliche Produkte, nicht die Summe ihrer Mengen;
+Anzahl, Leerzustand und Aktionen werden auch nach JavaScript-Änderungen aktualisiert.
+Bei Menge 1 erscheint nur der Mülleimer, ab Menge 2 nur Minus im linken Stepper-Button.
+Im leeren Zustand steht „Noch leer. Such rechts nach Produkten und füge sie mit + hinzu.“
+sowie der Hinweis, dass keine Bestellungen ausgelöst werden; Aktionen sind ausgeblendet.
+Sonst ist „Händler-Einkaufsliste erstellen“ die einzige Hauptaktion.
+Darunter führen Textlinks zu konfigurierten Rezeptideen und, bei vorhandenen eigenen
+Listen, „Gespeicherte Listen (n)“ zu `/account#einkaufslisten`.
+Auch oben auf `/cart/retailer-list` erscheint „Gespeicherte Listen“ nur bei eigenen Listen.
+Serverseitige Darstellung und CSRF-geschützte POST-Formulare unterstützen dieselben
+Zustände ohne JavaScript.
 
 Die einklappbare **Tag-Suche** unterscheidet bevorzugte, neutrale und ausgeschlossene
 Tags. Produktlabels und gleichbedeutende OFF-Tags werden gemeinsam ausgewertet;
@@ -247,7 +261,8 @@ Spurenangaben bleiben unbekannt und werden nicht als „frei davon“ interpreti
 
 ## Rezeptideen aus dem Warenkorb mit Mealie
 
-Im Warenkorb führt „Was kann ich kochen? · Mealie“ zu `/cart/recipes`.
+Im nicht leeren Warenkorb führt „Rezeptideen (Mealie)“ zu `/cart/recipes`.
+Der Link erscheint nur, wenn Base-URL und API-Token nicht leer sind.
 Die optionale Anbindung sucht **bestehende Rezepte in einer eigenen lokalen
 Mealie-Instanz**, sie generiert keine Rezepte und nutzt keinen öffentlichen
 Rezeptkatalog. Jedes Warenkorbprodukt muss bewusst einer strukturierten
@@ -295,7 +310,8 @@ setzen. Diese erste Integration akzeptiert ausschließlich HTTP auf
 werden abgewiesen. Der ProduktKompass-App-Container kann mit dieser
 Loopback-Adresse nicht auf den separaten Mealie-Container zugreifen.
 Eine netzwerkfähige oder nutzerindividuelle Anbindung ist nicht enthalten.
-Ohne Token erscheint ein Einrichtungshinweis. Verbindungs-, Authentifizierungs-
+Ohne Base-URL oder Token bleibt der Warenkorb-Link ausgeblendet; beim direkten
+Aufruf von `/cart/recipes` erscheint ein Einrichtungshinweis. Verbindungs-, Authentifizierungs-
 und ungültige API-Antworten werden als Fehler gezeigt, nicht als leere Treffer.
 
 ### Kleine Demo ohne fremde Rezeptdaten

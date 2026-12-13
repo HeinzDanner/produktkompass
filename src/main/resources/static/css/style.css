@@ -387,7 +387,7 @@ a.chip:focus-visible {
 .cart-workspace {
     max-width: 1440px;
     display: grid;
-    grid-template-columns: minmax(230px, 0.8fr) minmax(300px, 1fr) minmax(0, 580px);
+    grid-template-columns: minmax(260px, 300px) minmax(300px, 1fr) minmax(0, 580px);
     gap: 1.25rem;
     align-items: start;
 }
@@ -435,12 +435,51 @@ a.chip:focus-visible {
 }
 
 .cart-sidebar .cart-list-item > a {
-    flex-basis: 100%;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
 }
 
 .cart-sidebar .cart-list-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
-    padding: 0.75rem;
+    padding: 0.5rem;
+}
+
+.cart-sidebar .cart-panel {
+    display: contents;
+}
+
+.cart-sidebar .cart-stepper {
+    grid-template-columns: 40px minmax(24px, auto) 40px;
+}
+
+.cart-sidebar .cart-stepper button,
+.cart-sidebar .cart-stepper output {
+    min-height: 40px;
+}
+
+.cart-sidebar .cart-feedback {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.cart-sidebar .cart-feedback:empty {
+    display: none;
+}
+
+.cart-sidebar-actions {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+}
+
+.cart-sidebar-actions .button {
+    width: 100%;
 }
 
 .cart-search {
@@ -753,7 +792,7 @@ a.chip:focus-visible {
 
 @media (max-width: 1100px) {
     .cart-workspace {
-        grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1fr);
+        grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
     }
 
     .cart-results {
