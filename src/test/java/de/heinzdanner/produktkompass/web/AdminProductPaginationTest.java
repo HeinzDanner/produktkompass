@@ -1,11 +1,17 @@
 package de.heinzdanner.produktkompass.web;
 
+import de.heinzdanner.produktkompass.product.Brand;
+import de.heinzdanner.produktkompass.product.BrandRepository;
+import de.heinzdanner.produktkompass.product.Category;
+import de.heinzdanner.produktkompass.product.CategoryRepository;
+import de.heinzdanner.produktkompass.product.Company;
+import de.heinzdanner.produktkompass.product.CompanyRepository;
+import de.heinzdanner.produktkompass.product.OpenFoodFactsData;
 import de.heinzdanner.produktkompass.product.Product;
 import de.heinzdanner.produktkompass.product.ProductRepository;
 import de.heinzdanner.produktkompass.product.ProductService;
 import de.heinzdanner.produktkompass.product.Source;
 import de.heinzdanner.produktkompass.product.SourceRepository;
-import de.heinzdanner.produktkompass.product.OpenFoodFactsData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +23,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -31,6 +38,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.query.fail_on_pagination_over_collection_fetch=true")
@@ -40,6 +49,9 @@ class AdminProductPaginationTest {
     @Autowired private WebApplicationContext context;
     @Autowired private ProductRepository products;
     @Autowired private SourceRepository sources;
+    @Autowired private BrandRepository brands;
+    @Autowired private CompanyRepository companies;
+    @Autowired private CategoryRepository categories;
     @MockitoSpyBean private ProductService service;
 
     private MockMvc mvc;
@@ -57,26 +69,27 @@ class AdminProductPaginationTest {
     }
 
     @Test
-    void productEditorEntryIsAvailableToAdminsAndEditors() throws Exception {
+    void productListIsAvailableToAdminsAndEditorsWithoutDeleteButtons() throws Exception {
         for (String role : List.of("ADMIN", "EDITOR")) {
-            var result = mvc.perform(get("/admin").param("query", "000 admin page")
+            var result = mvc.perform(get("/admin/products").param("query", "000 admin page")
                             .param("size", "2").with(user("staff").roles(role)))
                     .andExpect(status().isOk()).andReturn();
+            assertThat(result.getModelAndView().getViewName()).isEqualTo("admin-products");
             assertThat(result.getResponse().getContentAsString())
-                    .contains("href=\"#product-editor\"", "Produkt suchen und editieren",
-                            "id=\"product-editor\"", "action=\"/admin#product-editor\"",
-                            "href=\"/admin/products/" + fixtures.getFirst().getId() + "/edit\"",
-                            "#product-editor\">Weiter</a>");
+                    .contains("href=\"/admin/products/" + fixtures.getFirst().getId() + "/edit\"",
+                            "href=\"/admin/products/new\"", "action=\"/admin/products\"",
+                            "aria-current=\"page\">Produkte</a>", "page=1\">Weiter</a>")
+                    .doesNotContain("#product-editor", "/delete\"", "Datenqualitätswarnungen");
             mvc.perform(get("/admin/products/" + fixtures.getFirst().getId() + "/edit")
                             .with(user("staff").roles(role)))
                     .andExpect(status().isOk());
         }
-        mvc.perform(get("/admin").with(user("max").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/products").with(user("max").roles("USER"))).andExpect(status().isForbidden());
     }
 
     @Test
-    void adminFiltersAndPaginatesWithWarningsOnlyForDisplayedProducts() throws Exception {
-        var result = mvc.perform(get("/admin").param("query", "000 admin page")
+    void productListPaginatesWithoutLoadingAllProducts() throws Exception {
+        var result = mvc.perform(get("/admin/products").param("query", "000 admin page")
                         .param("page", "1").param("size", "2")
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn();
@@ -87,20 +100,22 @@ class AdminProductPaginationTest {
             assertThat(page.getContent()).hasSize(2);
         });
         assertThat(result.getResponse().getContentAsString())
-                .contains("000 admin page 02", "000 admin page 03", "page=2", "query=000");
-        assertThat(model.get("dataQualityWarnings").toString()).contains("000 admin page 02")
-                .doesNotContain("000 admin page 00");
-        assertThat(model).doesNotContainKey("allProducts");
+                .contains("000 admin page 02", "000 admin page 03", "page=2", "query=000", "size=2",
+                        "ohne Marke", "ohne Unternehmen", "ohne Kategorie", "ohne Quelle");
+        assertThat(model).doesNotContainKeys("allProducts", "dataQualityWarnings");
         verify(service, never()).getAllProducts();
     }
 
     @Test
-    void qualityFiltersCombineWithTextBeforePaginationWithoutDuplicateProducts() throws Exception {
+    void gapFiltersCountEditorialAssignmentsOnlyAndCombineWithTextSearch() throws Exception {
         var reviewed = sources.save(new Source("Reviewed quality source", "https://example.org/reviewed",
-                "Test", java.time.LocalDateTime.now().minusDays(1)));
+                "Test", LocalDateTime.now().minusDays(1)));
         var pending = sources.save(new Source("Pending quality source", "https://example.org/pending", "Test", null));
         var anotherPending = sources.save(new Source("Second pending source", "https://example.org/pending-two", "Test", null));
-        Product complete = new Product("000 admin page reviewed", null);
+        Product complete = new Product("000 admin page complete", null);
+        complete.setBrand(brands.save(new Brand("Gap test brand", null)));
+        complete.setCompany(companies.save(new Company("Gap test company", null, null, null)));
+        complete.setCategories(new HashSet<>(Set.of(categories.save(new Category("Gap test category", null)))));
         complete.setSources(new HashSet<>(Set.of(reviewed)));
         products.save(complete);
         Product undated = new Product("000 admin page undated", null);
@@ -111,41 +126,48 @@ class AdminProductPaginationTest {
         products.save(mixed);
         Product imported = fixtures.getFirst();
         imported.setOpenFoodFactsData(new OpenFoodFactsData(imported, "9898989800012",
-                imported.getName(), java.time.LocalDateTime.now()));
+                imported.getName(), LocalDateTime.now()));
         products.flush();
 
         assertQualityCount("ALL", 28);
+        assertQualityCount("MISSING_BRAND", 27);
+        assertQualityCount("MISSING_COMPANY", 27);
+        assertQualityCount("MISSING_CATEGORY", 27);
         assertQualityCount("MISSING_SOURCES", 25);
         assertQualityCount("MISSING_REVIEW_DATE", 2);
+        // ANY_GAP means "any editorial gap": only the fully assigned product is excluded, OFF data closes no gap.
         assertQualityCount("ANY_GAP", 27);
-        var first = mvc.perform(get("/admin").with(user("editor").roles("EDITOR"))
-                        .param("query", "000 admin page").param("quality", "MISSING_REVIEW_DATE").param("size", "1")
-                        .param("brandQuery", "kept-brand"))
+
+        var first = mvc.perform(get("/admin/products").with(user("editor").roles("EDITOR"))
+                        .param("query", "000 admin page").param("quality", "MISSING_REVIEW_DATE").param("size", "1"))
                 .andExpect(status().isOk()).andReturn();
         var firstPage = (Page<?>) first.getModelAndView().getModel().get("productPage");
         assertThat(firstPage.getTotalElements()).isEqualTo(2);
         assertThat(firstPage.getTotalPages()).isEqualTo(2);
         assertThat(first.getResponse().getContentAsString().replaceAll("\\s+", " "))
-                .contains("000 admin page mixed", "quality=MISSING_REVIEW_DATE", "page=1", "brandQuery=kept-brand",
-                        "value=\"MISSING_REVIEW_DATE\" selected=\"selected\"");
-        var second = mvc.perform(get("/admin").with(user("admin").roles("ADMIN"))
+                .contains("000 admin page mixed", "quality=MISSING_REVIEW_DATE", "page=1",
+                        "value=\"MISSING_REVIEW_DATE\" selected=\"selected\"", "Quelle ohne Prüfdatum",
+                        "Mindestens eine Lücke");
+        var second = mvc.perform(get("/admin/products").with(user("admin").roles("ADMIN"))
                         .param("query", "000 admin page").param("quality", "MISSING_REVIEW_DATE")
                         .param("size", "1").param("page", "1"))
                 .andExpect(status().isOk()).andReturn();
         assertThat(((Page<?>) second.getModelAndView().getModel().get("productPage")).getContent())
                 .extracting("id").containsExactly(undated.getId());
-        var empty = mvc.perform(get("/admin").with(user("admin").roles("ADMIN"))
+        var empty = mvc.perform(get("/admin/products").with(user("admin").roles("ADMIN"))
                         .param("query", "NoQualityProductMatch").param("quality", "ANY_GAP"))
                 .andExpect(status().isOk()).andReturn();
         assertThat(((Page<?>) empty.getModelAndView().getModel().get("productPage")).getTotalElements()).isZero();
-        pending.setVerifiedAt(java.time.LocalDateTime.now().minusHours(1));
-        anotherPending.setVerifiedAt(java.time.LocalDateTime.now().minusHours(1));
+        pending.setVerifiedAt(LocalDateTime.now().minusHours(1));
+        anotherPending.setVerifiedAt(LocalDateTime.now().minusHours(1));
         sources.flush();
         assertQualityCount("MISSING_REVIEW_DATE", 0);
+        assertThat(service.countAdminProducts(de.heinzdanner.produktkompass.product.ProductQualityFilter.MISSING_SOURCES))
+                .isEqualTo(products.findAll().stream().filter(product -> product.getSources().isEmpty()).count());
     }
 
     private void assertQualityCount(String filter, long expected) throws Exception {
-        var result = mvc.perform(get("/admin").with(user("admin").roles("ADMIN"))
+        var result = mvc.perform(get("/admin/products").with(user("admin").roles("ADMIN"))
                         .param("query", "000 admin page").param("quality", filter).param("size", "2"))
                 .andExpect(status().isOk()).andReturn();
         assertThat(((Page<?>) result.getModelAndView().getModel().get("productPage")).getTotalElements())
@@ -153,17 +175,74 @@ class AdminProductPaginationTest {
     }
 
     @Test
-    void creationValidationKeepsQualityFilterAndOtherListState() throws Exception {
+    void newProductPageRendersPlainSelectsEnhancedOnlyByLookupScript() throws Exception {
+        var brand = brands.save(new Brand("000 Server rendered brand", null));
+        var category = categories.save(new Category("000 Server rendered category", null));
+        var html = mvc.perform(get("/admin/products/new").with(user("editor").roles("EDITOR")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(html.replaceAll("\\s+", " "))
+                .contains("action=\"/admin/products\"", "name=\"_csrf\"",
+                        "<select id=\"brandId\" data-lookup-url=\"/api/v1/brands\"",
+                        "data-lookup-url=\"/api/v1/companies\"", "data-lookup-url=\"/api/v1/categories\"",
+                        "data-lookup-url=\"/api/v1/sources\"",
+                        "<option value=\"" + brand.getId() + "\">000 Server rendered brand</option>",
+                        "<option value=\"" + category.getId() + "\">000 Server rendered category</option>",
+                        "/js/lookup-picker.js",
+                        ">Unbekannt</option>", ">Getränkekarton</option>", ">Nicht enthalten</option>",
+                        "<label for=\"containsLactose\">Laktose</label>", "<label for=\"containsCaffeine\">Koffein</label>")
+                .doesNotContain(">TETRA_PAK<", ">DOES_NOT_CONTAIN<", ">UNKNOWN<");
+    }
+
+    @Test
+    void creationRendersNewPageOnErrorsAndRedirectsToListOnSuccess() throws Exception {
         var result = mvc.perform(post("/admin/products").with(user("admin").roles("ADMIN")).with(csrf())
-                        .param("name", "").param("query", "000 admin page").param("quality", "MISSING_SOURCES")
-                        .param("page", "1").param("size", "2").param("sourceQuery", "kept-source"))
+                        .param("name", ""))
                 .andExpect(status().isOk()).andReturn();
-        assertThat(result.getModelAndView().getViewName()).isEqualTo("admin");
-        var page = (Page<?>) result.getModelAndView().getModel().get("productPage");
-        assertThat(page.getTotalElements()).isEqualTo(25);
-        assertThat(page.getNumber()).isEqualTo(1);
-        assertThat(result.getResponse().getContentAsString().replaceAll("\\s+", " ")).contains(
-                "value=\"MISSING_SOURCES\" selected=\"selected\"", "quality=MISSING_SOURCES", "sourceQuery=kept-source");
+        assertThat(result.getModelAndView().getViewName()).isEqualTo("admin-product-new");
+        assertThat(result.getResponse().getContentAsString()).contains("field-error", "lookup-picker.js");
+
+        mvc.perform(post("/admin/products").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", "000 admin created product")
+                        .param("nutritionGrade", "UNKNOWN")
+                        .param("containsLactose", "UNKNOWN").param("containsGluten", "UNKNOWN")
+                        .param("containsAlcohol", "UNKNOWN").param("containsCaffeine", "UNKNOWN"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/products"))
+                .andExpect(flash().attribute("adminSuccess", "Produkt wurde angelegt."));
+    }
+
+    @Test
+    void updateAndMissingProductRedirectToProductList() throws Exception {
+        Product product = fixtures.getFirst();
+        mvc.perform(post("/admin/products/" + product.getId()).with(user("editor").roles("EDITOR")).with(csrf())
+                        .param("name", "000 admin renamed")
+                        .param("nutritionGrade", "B")
+                        .param("containsLactose", "UNKNOWN").param("containsGluten", "UNKNOWN")
+                        .param("containsAlcohol", "UNKNOWN").param("containsCaffeine", "UNKNOWN"))
+                .andExpect(redirectedUrl("/admin/products"));
+        mvc.perform(get("/admin/products/999999/edit").with(user("admin").roles("ADMIN")))
+                .andExpect(redirectedUrl("/admin/products"))
+                .andExpect(flash().attribute("adminError", "Produkt wurde nicht gefunden."));
+    }
+
+    @Test
+    void deletionRequiresConfirmationOnEditPage() throws Exception {
+        Product product = fixtures.getFirst();
+        var edit = mvc.perform(get("/admin/products/" + product.getId() + "/edit").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(edit).contains("action=\"/admin/products/" + product.getId() + "/delete\"",
+                "name=\"confirm\" value=\"true\" required", "Ja, endgültig löschen");
+
+        mvc.perform(post("/admin/products/" + product.getId() + "/delete").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/products/" + product.getId() + "/edit"))
+                .andExpect(flash().attributeExists("adminError"));
+        assertThat(products.existsById(product.getId())).isTrue();
+
+        mvc.perform(post("/admin/products/" + product.getId() + "/delete").param("confirm", "true")
+                        .with(user("editor").roles("EDITOR")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/products"))
+                .andExpect(flash().attribute("adminSuccess", "Produkt wurde gelöscht."));
+        assertThat(products.existsById(product.getId())).isFalse();
     }
 
     @Test
@@ -196,14 +275,14 @@ class AdminProductPaginationTest {
     }
 
     @Test
-    void invalidAdminPageParametersAreRejected() throws Exception {
-        mvc.perform(get("/admin").param("size", "51").with(user("admin").roles("ADMIN")))
+    void invalidProductListParametersAreRejected() throws Exception {
+        mvc.perform(get("/admin/products").param("size", "51").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/admin").param("page", "-1").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/admin/products").param("page", "-1").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/admin").param("quality", "UNKNOWN").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/admin/products").param("quality", "UNKNOWN").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/admin").param("quality", "ANY_GAP").with(user("max").roles("USER")))
+        mvc.perform(get("/admin/products").param("quality", "ANY_GAP").with(user("max").roles("USER")))
                 .andExpect(status().isForbidden());
     }
 }

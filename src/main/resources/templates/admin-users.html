@@ -10,9 +10,9 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 
 <main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('users')}"></nav>
     <section class="box">
         <h1>Benutzer und Rollen</h1>
-        <p><a th:href="@{/admin}">&larr; Zurück zur Admin-Übersicht</a></p>
         <p>Nur Administratoren können Rollen ändern und gesperrte Konten entsperren.</p>
 
         <div th:if="${adminSuccess}" class="alert success" th:text="${adminSuccess}">Erfolg.</div>

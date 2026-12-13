@@ -29,6 +29,13 @@ public interface OpenFoodFactsDataRepository extends JpaRepository<OpenFoodFacts
     @Query("select count(data) from OpenFoodFactsData data join data.categoryEntries entry where entry = :value")
     long countCategoryEntry(@org.springframework.data.repository.query.Param("value") String value);
 
+    @Query("""
+            select count(distinct entry) from OpenFoodFactsData data join data.categoryEntries entry
+            left join OffCategoryMapping mapping on mapping.offValue = entry
+            where mapping.offValue is null
+            """)
+    long countUnmappedCategoryEntries();
+
     @Query("select distinct entry from OpenFoodFactsData data join data.categoryEntries entry order by entry")
     List<String> findCategoryEntries();
 

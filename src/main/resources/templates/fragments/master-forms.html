@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Shared create/edit forms for master data. "objectName" is the model attribute of the request. */-->
+<form th:fragment="nameDescription(action, objectName, prefix, submitLabel)"
+      th:action="@{${action}}" th:object="${__${objectName}__}" method="post" class="admin-form">
+    <div class="form-row">
+        <label th:for="${prefix + 'Name'}">Name</label>
+        <input th:id="${prefix + 'Name'}" type="text" th:field="*{name}" required>
+        <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Fehler</span>
+    </div>
+    <div class="form-row">
+        <label th:for="${prefix + 'Description'}">Beschreibung</label>
+        <textarea th:id="${prefix + 'Description'}" th:field="*{description}" rows="3"></textarea>
+        <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Fehler</span>
+    </div>
+    <button type="submit" class="button primary" th:text="${submitLabel}">Speichern</button>
+</form>
+
+<form th:fragment="company(action, submitLabel)"
+      th:action="@{${action}}" th:object="${companyRequest}" method="post" class="admin-form">
+    <div class="form-row">
+        <label for="companyName">Name</label>
+        <input id="companyName" type="text" th:field="*{name}" required>
+        <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Fehler</span>
+    </div>
+    <div class="form-row">
+        <label for="companyWebsite">Website</label>
+        <input id="companyWebsite" type="text" th:field="*{website}">
+        <span class="field-error" th:if="${#fields.hasErrors('website')}" th:errors="*{website}">Fehler</span>
+    </div>
+    <div class="form-row">
+        <label for="companyCountry">Land</label>
+        <input id="companyCountry" type="text" th:field="*{country}">
+        <span class="field-error" th:if="${#fields.hasErrors('country')}" th:errors="*{country}">Fehler</span>
+    </div>
+    <div class="form-row">
+        <label for="companyDescription">Beschreibung</label>
+        <textarea id="companyDescription" th:field="*{description}" rows="3"></textarea>
+        <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Fehler</span>
+    </div>
+    <button type="submit" class="button primary" th:text="${submitLabel}">Speichern</button>
+</form>
+
+<form th:fragment="source(action, submitLabel)"
+      th:action="@{${action}}" th:object="${sourceRequest}" method="post" class="admin-form">
+    <div class="form-row">
+        <label for="sourceTitle">Titel</label>
+        <input id="sourceTitle" type="text" th:field="*{title}" required>
+        <span class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Fehler</span>
+    </div>
+    <div class="form-row">
+        <label for="sourceUrl">URL</label>
+        <input id="sourceUrl" type="url" th:field="*{url}" required>
+        <span class="field-error" th:if="${#fields.hasErrors('url')}" th:errors="*{url}">Fehler</span>
+    </div>
+    <div class="form-row">
+        <label for="sourceType">Typ</label>
+        <input id="sourceType" type="text" th:field="*{type}">
+        <span class="field-error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Fehler</span>
+    </div>
+    <div class="form-row">
+        <label for="verifiedAt">Prüfdatum</label>
+        <input id="verifiedAt" type="datetime-local" th:field="*{verifiedAt}">
+        <span class="field-error" th:if="${#fields.hasErrors('verifiedAt')}" th:errors="*{verifiedAt}">Fehler</span>
+    </div>
+    <button type="submit" class="button primary" th:text="${submitLabel}">Speichern</button>
+</form>
+</body>
+</html>

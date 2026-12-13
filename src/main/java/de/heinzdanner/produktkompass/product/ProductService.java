@@ -86,9 +86,16 @@ public class ProductService {
         Page<Product> results = findPage(ProductSearch.matching(text, null, null, null, null, null, null, null)
                 .and(ProductSearch.quality(quality)), page, size);
         if (!results.isEmpty()) {
-            productRepository.findPageSources(results.getContent().stream().map(Product::getId).toList());
+            List<Long> ids = results.getContent().stream().map(Product::getId).toList();
+            productRepository.findPageSources(ids);
+            productRepository.findPageCategories(ids);
         }
         return results;
+    }
+
+    /** Counts products with the given editorial gap in the database without loading them. */
+    public long countAdminProducts(ProductQualityFilter quality) {
+        return productRepository.count(ProductSearch.quality(quality));
     }
 
     public Page<ProductSummary> getProductsForCompany(Long companyId, int page, int size) {

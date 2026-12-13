@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${master.title + ' verwalten - ProduktKompass'}">Stammdaten verwalten - ProduktKompass</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+
+<main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav(${master.key})}"></nav>
+    <section class="box">
+        <h1 th:text="${master.title}">Stammdaten</h1>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
+
+        <details class="admin-create" th:open="${createOpen}">
+            <summary th:text="${master.createLabel}">Anlegen</summary>
+            <th:block th:switch="${master.key}">
+                <th:block th:case="'brands'"><form th:replace="~{fragments/master-forms :: nameDescription('/admin/brands', 'brandRequest', 'brand', 'Marke anlegen')}"></form></th:block>
+                <th:block th:case="'categories'"><form th:replace="~{fragments/master-forms :: nameDescription('/admin/categories', 'categoryRequest', 'category', 'Kategorie anlegen')}"></form></th:block>
+                <th:block th:case="'companies'"><form th:replace="~{fragments/master-forms :: company('/admin/companies', 'Unternehmen anlegen')}"></form></th:block>
+                <th:block th:case="'sources'"><form th:replace="~{fragments/master-forms :: source('/admin/sources', 'Quelle anlegen')}"></form></th:block>
+            </th:block>
+        </details>
+
+        <th:block th:replace="~{fragments/admin-list :: search(${master.path}, 'masterQuery', ${master.title + ' suchen'}, 'Name', ${selectedQuery}, ~{})}"></th:block>
+        <p th:text="${items.totalElements + ' Einträge gefunden'}">Trefferzahl</p>
+        <div th:if="${items.empty}" class="empty-state">Keine Einträge auf dieser Ergebnisseite gefunden.</div>
+
+        <div class="admin-list" th:unless="${items.empty}">
+            <div class="admin-item" th:each="item : ${items.content}">
+                <div>
+                    <strong th:text="${master.key == 'sources' ? item.title : item.name}">Eintrag</strong>
+                    <th:block th:if="${master.key == 'sources'}"><div th:replace="~{fragments/source-metadata :: metadata(${item})}"></div></th:block>
+                </div>
+                <div class="admin-item-actions">
+                    <a th:href="@{${master.path + '/' + item.id + '/edit'}}" class="button secondary">Bearbeiten</a>
+                    <form th:action="@{${master.path + '/' + item.id + '/delete'}}" method="post"
+                          onsubmit="return confirm('Eintrag wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.');">
+                        <button type="submit" class="button secondary danger">Löschen</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <nav th:replace="~{fragments/admin-list :: pager(${items}, ${previousUrl}, ${nextUrl}, ${master.title + '-Ergebnisse'})}"></nav>
+    </section>
+</main>
+</body>
+</html>

@@ -28,7 +28,7 @@ wird als **unbekannt** angezeigt.
 |---|---|
 | **Katalog** (öffentlich) | Suche mit Filtern, Produktdetails mit Marken- und Unternehmensbezug, Quellen und Prüfdatum, redaktionelle und automatische Alternativen, Meldung fehlerhafter Daten |
 | **Persönlicher Bereich** | Gemeinsamer Einstieg „Anmelden“ für Login und Registrierung; Profil `/account` (Übersicht, E-Mail & Sicherheit, Einkaufslisten, gespeicherte Sucheinstellungen mit Zurücksetzen) über den Benutzernamen in der Navigation; „Meine Sammlungen“ `/collections` mit Favoriten und eigenen Tags; Warenkorb, Passwort-Wiederherstellung per E-Mail, Passwort und bestätigte E-Mail-Adresse im Profil ändern |
-| **Redaktion** | Produkte, Marken, Unternehmen, Kategorien und Quellen pflegen; Datenqualitätswarnungen, Bearbeitung von Meldungen, Rollen und Audit-Log |
+| **Redaktion** | Produkte, Marken, Unternehmen, Kategorien und Quellen pflegen; Übersicht mit Kennzahlen, Produktliste mit Lückenfilter, Bearbeitung von Meldungen, Rollen und Audit-Log |
 | **Erweiterungen** (optional) | CSV-Import von Händlerkatalogen mit Einkaufslisten-Export; Rezeptideen aus einer selbst betriebenen Mealie-Instanz |
 | **REST-API** | `/api/v1` mit Seitenabfragen, Validierung, Rollen und CSRF-Schutz |
 

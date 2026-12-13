@@ -10,9 +10,9 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 
 <main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('audit-log')}"></nav>
     <section class="box">
         <h1>Audit-Log</h1>
-        <p><a th:href="@{/admin}">&larr; Zurück zur Admin-Übersicht</a></p>
         <p>Protokollierte redaktionelle Änderungen (neueste zuerst). Altbestand enthält keine Bearbeiterangabe; SYSTEM bezeichnet Aktionen ohne angemeldeten Benutzer.</p>
 
         <div th:if="${#lists.isEmpty(auditLogs)}" class="empty-state">Noch keine Einträge vorhanden.</div>

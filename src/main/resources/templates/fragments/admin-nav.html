@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Admin sub-navigation; "active" is the key of the current page. "Benutzer" is shown to ADMIN only. */-->
+<nav th:fragment="subnav(active)" class="admin-subnav" aria-label="Admin-Bereich">
+    <ul>
+        <li><a th:href="@{/admin}" th:aria-current="${active == 'overview'} ? 'page' : null">Übersicht</a></li>
+        <li><a th:href="@{/admin/products}" th:aria-current="${active == 'products'} ? 'page' : null">Produkte</a></li>
+        <li><a th:href="@{/admin/brands}" th:aria-current="${active == 'brands'} ? 'page' : null">Marken</a></li>
+        <li><a th:href="@{/admin/companies}" th:aria-current="${active == 'companies'} ? 'page' : null">Unternehmen</a></li>
+        <li><a th:href="@{/admin/categories}" th:aria-current="${active == 'categories'} ? 'page' : null">Kategorien</a></li>
+        <li><a th:href="@{/admin/sources}" th:aria-current="${active == 'sources'} ? 'page' : null">Quellen</a></li>
+        <li><a th:href="@{/admin/reports}" th:aria-current="${active == 'reports'} ? 'page' : null">Meldungen</a></li>
+        <li><a th:href="@{/admin/category-mappings}" th:aria-current="${active == 'category-mappings'} ? 'page' : null">OFF-Zuordnung</a></li>
+        <li><a th:href="@{/admin/retailer-catalog}" th:aria-current="${active == 'retailer-catalog'} ? 'page' : null">Händlerkataloge</a></li>
+        <li th:if="${navIsAdministrator}"><a th:href="@{/admin/users}" th:aria-current="${active == 'users'} ? 'page' : null">Benutzer</a></li>
+        <li><a th:href="@{/admin/audit-log}" th:aria-current="${active == 'audit-log'} ? 'page' : null">Audit-Log</a></li>
+    </ul>
+</nav>
+
+<!--/* Flash messages shared by all admin pages. */-->
+<th:block th:fragment="alerts">
+    <div th:if="${adminSuccess}" class="alert success" role="status" th:text="${adminSuccess}">Erfolg.</div>
+    <div th:if="${adminError}" class="alert error" role="alert" th:text="${adminError}">Fehler.</div>
+</th:block>
+</body>
+</html>

@@ -35,6 +35,10 @@ public class OffCategoryMappingService {
                 : result;
     }
 
+    public long countUnmapped() {
+        return data.countUnmappedCategoryEntries();
+    }
+
     @Transactional
     public void assign(String value, Long categoryId) {
         if (value == null || value.isBlank() || data.countCategoryEntry(value) == 0) {

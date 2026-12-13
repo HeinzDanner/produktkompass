@@ -9,9 +9,9 @@
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('category-mappings')}"></nav>
     <section class="box">
         <h1>OFF-Kategorien zuordnen</h1>
-        <p><a th:href="@{/admin}">Zur Administration</a></p>
         <p>Ordne eindeutige OFF-Begriffe einer Katalogkategorie zu. Dies erweitert den Suchfilter, verändert aber keine Produktangaben. Unklare Sammelbegriffe bitte nicht auf Verdacht zuordnen.</p>
         <p th:if="${mappingSuccess}" role="status" th:text="${mappingSuccess}"></p>
         <form method="get" th:action="@{/admin/category-mappings}" class="product-search">

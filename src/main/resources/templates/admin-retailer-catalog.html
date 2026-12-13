@@ -9,6 +9,7 @@
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('retailer-catalog')}"></nav>
     <section class="box">
         <h1>Händlerkatalog importieren</h1>
         <p>Der Import ersetzt den bisherigen Snapshot dieses Händlercodes. Warenkörbe und bereits gespeicherte
@@ -29,7 +30,6 @@
             <input id="retailerFile" type="file" name="file" accept=".csv,text/csv" required>
             <button type="submit" class="button primary">Snapshot importieren</button>
         </form>
-        <p><a th:href="@{/admin}">Zurück zum Admin-Bereich</a></p>
     </section>
     <section class="box">
         <h2>Vorhandene Datenbestände</h2>

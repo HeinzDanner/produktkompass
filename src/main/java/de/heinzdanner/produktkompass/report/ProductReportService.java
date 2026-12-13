@@ -51,6 +51,10 @@ public class ProductReportService {
         return status == null ? reports.findAll(pageable) : reports.findByStatus(status, pageable);
     }
 
+    public long countByStatus(ReportStatus status) {
+        return reports.countByStatus(status);
+    }
+
     @Transactional
     public void moderate(Long id, @NotNull ReportStatus status,
                          @NotBlank @Size(max = 255) String moderator) {
