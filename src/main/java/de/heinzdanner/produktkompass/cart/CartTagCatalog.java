@@ -2,6 +2,7 @@ package de.heinzdanner.produktkompass.cart;
 
 import de.heinzdanner.produktkompass.openfoodfacts.OpenFoodFactsTags;
 import de.heinzdanner.produktkompass.product.NutritionGrade;
+import de.heinzdanner.produktkompass.product.OffLabelService;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabel;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabelRepository;
 import de.heinzdanner.produktkompass.product.ProductLabel;
@@ -25,9 +26,7 @@ import java.util.stream.Stream;
 @Service
 @Transactional(readOnly = true)
 public class CartTagCatalog {
-    static final Set<String> MILK_LABELS = Set.of("en:milk", "en:contains-milk", "en:contains-milch",
-            "de:milch", "de:enthalt-milch", "de:enthält-milch", "de:enthaelt-milch",
-            "fr:enthalt-milch", "fr:enthält-milch", "fr:contains-milk", "fr:contains-milch");
+    static final Set<String> MILK_LABELS = OpenFoodFactsTags.MILK_LABEL_TAGS;
     static final Set<String> MILK_ALLERGENS = Set.of("en:milk", "de:milch", "fr:lait",
             "milk", "milch", "lait");
 
@@ -62,10 +61,13 @@ public class CartTagCatalog {
                            List<SelectedTag> options) {}
 
     private final OpenFoodFactsLabelRepository offLabels;
+    private final OffLabelService offLabelVisibility;
     private final UserTagService personalTags;
 
-    public CartTagCatalog(OpenFoodFactsLabelRepository offLabels, UserTagService personalTags) {
+    public CartTagCatalog(OpenFoodFactsLabelRepository offLabels, OffLabelService offLabelVisibility,
+                          UserTagService personalTags) {
         this.offLabels = offLabels;
+        this.offLabelVisibility = offLabelVisibility;
         this.personalTags = personalTags;
     }
 
@@ -90,9 +92,12 @@ public class CartTagCatalog {
         var selectedOffTags = Stream.concat(preferred.stream(), excluded.stream())
                 .filter(key -> key.startsWith("off:")).map(key -> key.substring(4).toLowerCase(Locale.ROOT))
                 .distinct().toList();
-        var relevantOffLabels = includeOptions ? offLabels.findAll()
-                : selectedOffTags.isEmpty() ? List.<OpenFoodFactsLabel>of()
+        List<OpenFoodFactsLabel> selectedOffLabels = selectedOffTags.isEmpty() ? List.of()
                 : offLabels.findAllByNormalizedTagIn(selectedOffTags);
+        // Options show visible labels only; selected or saved labels stay resolvable even when hidden.
+        var relevantOffLabels = includeOptions
+                ? Stream.concat(offLabelVisibility.visibleLabels().stream(), selectedOffLabels.stream()).distinct().toList()
+                : selectedOffLabels;
         for (var label : relevantOffLabels) {
             String raw = label.getCanonicalTag().toLowerCase(Locale.ROOT);
             if (aliases.containsKey("off:" + raw)) continue;

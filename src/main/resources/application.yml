@@ -45,6 +45,10 @@ produktkompass:
   open-food-facts:
     cards:
       max-labels: 3
+  off-labels:
+    # OFF-Labels werden in der Tag-Suche automatisch angeboten, wenn sie bei mindestens so vielen
+    # Produkten vorkommen und nicht technisch sind (Recycling-Codes usw.).
+    min-products: 3
   user-tags:
     # Maximale Anzahl eigener Tags, die ein Benutzer anlegen darf.
     max-per-user: 5

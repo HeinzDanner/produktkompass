@@ -12,6 +12,7 @@
         <li><a th:href="@{/admin/sources}" th:aria-current="${active == 'sources'} ? 'page' : null">Quellen</a></li>
         <li><a th:href="@{/admin/reports}" th:aria-current="${active == 'reports'} ? 'page' : null">Meldungen</a></li>
         <li><a th:href="@{/admin/category-mappings}" th:aria-current="${active == 'category-mappings'} ? 'page' : null">OFF-Zuordnung</a></li>
+        <li><a th:href="@{/admin/off-labels}" th:aria-current="${active == 'off-labels'} ? 'page' : null">OFF-Labels</a></li>
         <li><a th:href="@{/admin/retailer-catalog}" th:aria-current="${active == 'retailer-catalog'} ? 'page' : null">Händlerkataloge</a></li>
         <li th:if="${navIsAdministrator}"><a th:href="@{/admin/users}" th:aria-current="${active == 'users'} ? 'page' : null">Benutzer</a></li>
         <li><a th:href="@{/admin/audit-log}" th:aria-current="${active == 'audit-log'} ? 'page' : null">Audit-Log</a></li>

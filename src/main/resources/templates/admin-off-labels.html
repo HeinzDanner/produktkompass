@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OFF-Labels – ProduktKompass</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+<main class="container page-content">
+    <nav th:replace="~{fragments/admin-nav :: subnav('off-labels')}"></nav>
+    <section class="box">
+        <h1>OFF-Labels</h1>
+        <p>Legt fest, welche Open-Food-Facts-Labels die Tag-Suche anbietet. Automatisch angeboten werden Labels,
+            die bei mindestens <span th:text="${minProducts}">3</span> Produkten vorkommen und nicht technisch sind
+            (z. B. Recycling-Codes, Grüner Punkt, Kontrollstellen-Nummern). „Immer zeigen“ und „Immer ausblenden“
+            übersteuern die Automatik. Gespeicherte oder gewählte Labels bleiben auch ausgeblendet wirksam.
+            Labels, die als Produktlabel, Milch oder Nutri-Score angeboten werden, erscheinen hier nicht.</p>
+        <th:block th:replace="~{fragments/admin-list :: search('/admin/off-labels', 'offLabelQuery', 'OFF-Labels suchen',
+                'Label oder OFF-Tag', ${query}, ~{::#labelFilter})}">
+            <span id="labelFilter">
+                <label for="offLabelFilter">Anzeige</label>
+                <select id="offLabelFilter" name="filter">
+                    <option th:each="option : ${filters}" th:value="${option.name()}"
+                            th:selected="${option == selectedFilter}" th:text="${option.displayName}">Alle</option>
+                </select>
+            </span>
+        </th:block>
+        <p th:text="${labelPage.totalElements + ' OFF-Labels gefunden'}">Trefferzahl</p>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
+        <p th:if="${labelPage.isEmpty()}" class="empty-state">Keine OFF-Labels für diese Filter gefunden.</p>
+        <th:block th:unless="${labelPage.isEmpty()}">
+            <form th:replace="~{fragments/admin-batch :: form('/admin/off-labels', ${formContext},
+                    ${'OFF-Labels, Seite ' + (labelPage.number + 1)}, ~{::#labelHead}, ~{::#labelBody})}">
+                <thead id="labelHead">
+                <tr>
+                    <th scope="col">Label</th>
+                    <th scope="col" class="col-code">OFF-Tag</th>
+                    <th scope="col" class="col-count">Anzahl Produkte</th>
+                    <th scope="col" class="col-choice">Status</th>
+                </tr>
+                </thead>
+                <tbody id="labelBody">
+                <tr th:each="label : ${labelPage.content}">
+                    <td>
+                        <span th:text="${label.displayName}">Label</span>
+                        <span th:if="${label.technical}" class="gap-badge">technisch</span>
+                    </td>
+                    <td class="col-code"><code th:text="${label.tag}">en:label</code></td>
+                    <td class="col-count" th:text="${label.products}">0</td>
+                    <td class="col-choice">
+                        <input type="hidden" th:name="|rows[${labelStat.index}].id|" th:value="${label.id}">
+                        <input type="hidden" th:name="|rows[${labelStat.index}].original|" th:value="${label.visibility.name()}">
+                        <label class="sr-only" th:for="|label-${labelStat.index}|"
+                               th:text="|Status für ${label.displayName}|">Status</label>
+                        <select th:id="|label-${labelStat.index}|" th:name="|rows[${labelStat.index}].visibility|">
+                            <option th:each="option : ${visibilities}" th:value="${option.name()}"
+                                    th:selected="${option == label.visibility}" th:text="${label.optionText(option)}">Automatisch</option>
+                        </select>
+                    </td>
+                </tr>
+                </tbody>
+            </form>
+        </th:block>
+        <nav th:replace="~{fragments/admin-list :: pager(${labelPage}, ${previousUrl}, ${nextUrl}, 'OFF-Label-Seiten')}"></nav>
+    </section>
+</main>
+</body>
+</html>

@@ -371,6 +371,10 @@ class CartSearchIntegrationTest {
 
     @Test
     void tagChipsShowCompactMinusPlusCapsuleAndOffSourceBadge() throws Exception {
+        // Below the visibility threshold; force it into the options to inspect the chip markup.
+        offLabels.findAllByCanonicalTagIn(List.of("en:halal"))
+                .forEach(label -> label.setVisibility(de.heinzdanner.produktkompass.product.OffLabelVisibility.SHOW));
+        em.flush();
         String html = mvc.perform(get("/cart").with(user("max")).param("query", "CartSearch"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String chip = html.substring(html.indexOf("data-tag-key=\"off:en:halal\""));

@@ -51,9 +51,13 @@ Die Kartenspalten richten sich nach dem tatsächlich verfügbaren Platz im
 jeweiligen Bereich, damit auch neben der Tag-Suche keine zu schmalen Karten entstehen.
 
 OFF-Kategorien bleiben wörtliche, ungeprüfte Herkunftsangaben.
-Unter `/admin/category-mappings` können ADMIN und EDITOR einzelne Begriffe
+Unter `/admin/category-mappings` können ADMIN und EDITOR Begriffe
 einer Katalogkategorie zuordnen, ändern oder durch „Nicht zugeordnet“ entfernen.
-Die Liste ist durchsuchbar und auf 20 Einträge pro Seite begrenzt.
+Die Seite ist eine Tabelle (OFF-Begriff, Anzahl Produkte, Katalogkategorie) mit
+einem gemeinsamen „Änderungen speichern“ je Seite; nur geänderte Zeilen werden
+übernommen (Details in `docs/katalog-und-redaktion.md`).
+Die Liste ist durchsuchbar, nach Name oder Anzahl Produkte sortierbar und auf
+20 Einträge pro Seite begrenzt.
 „Nur nicht zugeordnet“ zeigt ausschließlich OFF-Begriffe ohne Zuordnung.
 Der Filter ist mit der Textsuche kombinierbar und bleibt beim Blättern und
 Speichern erhalten; neu zugeordnete Begriffe verschwinden aus dieser Auswahl.
