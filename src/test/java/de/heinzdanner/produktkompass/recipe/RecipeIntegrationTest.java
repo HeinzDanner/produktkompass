@@ -45,6 +45,19 @@ class RecipeIntegrationTest {
     }
 
     @Test
+    void cartOnlyOffersRecipesWhenConfiguredWithoutCallingMealie() throws Exception {
+        mvc.perform(get("/cart").with(user("max")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/cart/recipes\">Rezeptideen (Mealie)</a>")));
+        when(mealie.configured()).thenReturn(false);
+        mvc.perform(get("/cart").with(user("max")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("href=\"/cart/recipes\""))));
+        verify(mealie, never()).foods();
+        verify(mealie, never()).suggest(anyList());
+    }
+
+    @Test
     void explicitSelectionReturnsIdeasWithoutChangingCart() throws Exception {
         mvc.perform(get("/cart/recipes").with(user("max")))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Bio Tomaten Test")))

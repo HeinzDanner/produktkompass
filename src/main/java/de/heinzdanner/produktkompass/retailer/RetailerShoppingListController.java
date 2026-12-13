@@ -40,6 +40,7 @@ public class RetailerShoppingListController {
     public String preview(Principal principal, @RequestParam(required = false) String catalogCode, Model model) {
         var available = catalogs.findAll().stream().filter(catalog -> catalog.productCount() > 0).toList();
         model.addAttribute("retailerCatalogs", available);
+        model.addAttribute("savedListCount", lists.lists(principal.getName()).size());
         if (catalogCode != null && !catalogCode.isBlank()) {
             var preview = lists.preview(principal.getName(), catalogCode);
             model.addAttribute("preview", preview);

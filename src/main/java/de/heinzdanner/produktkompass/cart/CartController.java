@@ -1,6 +1,8 @@
 package de.heinzdanner.produktkompass.cart;
 
 import de.heinzdanner.produktkompass.product.CategoryService;
+import de.heinzdanner.produktkompass.recipe.MealieClient;
+import de.heinzdanner.produktkompass.retailer.RetailerShoppingListService;
 import de.heinzdanner.produktkompass.user.AppUserService;
 import org.springframework.stereotype.Controller;
 import org.springframework.http.HttpStatus;
@@ -28,14 +30,19 @@ public class CartController {
     private final CartSearchPreferences preferences;
     private final AppUserService users;
     private final CategoryService categories;
+    private final MealieClient mealie;
+    private final RetailerShoppingListService shoppingLists;
 
     public CartController(CartService service, CartSearchService search, CartSearchPreferences preferences,
-                          AppUserService users, CategoryService categories) {
+                          AppUserService users, CategoryService categories, MealieClient mealie,
+                          RetailerShoppingListService shoppingLists) {
         this.service = service;
         this.search = search;
         this.preferences = preferences;
         this.users = users;
         this.categories = categories;
+        this.mealie = mealie;
+        this.shoppingLists = shoppingLists;
     }
 
     @GetMapping
@@ -48,6 +55,8 @@ public class CartController {
                        @RequestParam Map<String, String> parameters, HttpSession session) {
         var criteria = sessionCriteria(query, categoryId, parameters, session);
         model.addAttribute("items", service.items(principal.getName()));
+        model.addAttribute("mealieConfigured", mealie.configured());
+        model.addAttribute("savedListCount", shoppingLists.lists(principal.getName()).size());
         model.addAttribute("catalogCategories", categories.getPublicCategories());
         addSearchModel(principal.getName(), model, criteria, preferred, excluded, page, parameters, true);
         return "cart";

@@ -51,7 +51,7 @@ public class MealieClient {
     }
 
     public boolean configured() {
-        return !token.isBlank();
+        return !baseUrl.isBlank() && !token.isBlank();
     }
 
     public List<Food> foods() {
@@ -89,7 +89,7 @@ public class MealieClient {
     }
 
     private <T> T get(String path, Class<T> type) {
-        if (!configured()) throw failure("Mealie ist noch nicht eingerichtet. API-Token konfigurieren.");
+        if (!configured()) throw failure("Mealie ist noch nicht eingerichtet. Base-URL und API-Token konfigurieren.");
         URI base;
         try {
             base = URI.create(baseUrl);

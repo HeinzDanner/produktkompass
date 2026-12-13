@@ -257,6 +257,7 @@
                 row.dataset.cartRow = item.id;
                 const link = row.querySelector('[data-cart-item-link]');
                 link.textContent = item.name;
+                link.setAttribute('title', item.name);
                 link.href = link.getAttribute('href').replace(/\/0$/, `/${item.id}`);
                 const panel = row.querySelector('[data-cart-product]');
                 panel.dataset.cartProduct = item.id;
@@ -271,7 +272,10 @@
         }
         document.dispatchEvent(new CustomEvent('cart:sync', { detail: { items } }));
         document.querySelector('[data-cart-empty]').hidden = items.length > 0;
-        document.querySelector('[data-cart-summary]').textContent = `${items.length} Artikel`;
+        document.querySelector('[data-cart-actions]').hidden = items.length === 0;
+        const summary = document.querySelector('[data-cart-summary]');
+        summary.textContent = `Mein Warenkorb (${items.length})`;
+        summary.setAttribute('aria-label', `Mein Warenkorb: ${items.length} Artikel`);
     });
     arrange();
 })();

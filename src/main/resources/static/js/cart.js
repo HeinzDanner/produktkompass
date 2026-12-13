@@ -9,7 +9,7 @@
         panel.querySelector('.cart-stepper').hidden = quantity === 0;
         panel.querySelector('[data-cart-quantity]').textContent = quantity;
         panel.querySelector('[data-cart-minus]').hidden = quantity === 1;
-        panel.querySelector('[data-cart-trash]').hidden = quantity !== 1;
+        panel.querySelector('[data-cart-trash]').toggleAttribute('hidden', quantity !== 1);
         panel.querySelector('.cart-decrease').setAttribute('aria-label',
             `${quantity === 1 ? 'Aus dem Warenkorb entfernen' : 'Menge verringern'}: ${panel.dataset.cartName}`);
     }

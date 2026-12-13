@@ -32,6 +32,13 @@ wird als **unbekannt** angezeigt.
 | **Erweiterungen** (optional) | CSV-Import von Händlerkatalogen mit Einkaufslisten-Export; Rezeptideen aus einer selbst betriebenen Mealie-Instanz |
 | **REST-API** | `/api/v1` mit Seitenabfragen, Validierung, Rollen und CSRF-Schutz |
 
+Unter `/cart` zeigt die kompakte linke Spalte „Mein Warenkorb (n)“ mit der Anzahl
+unterschiedlicher Artikel. Bei Menge 1 entfernt der Mülleimer den Artikel, ab Menge 2
+verringert Minus die Menge. Hauptaktion ist „Händler-Einkaufsliste erstellen“;
+Rezeptideen erscheinen nur mit konfigurierter Mealie-Base-URL und Token,
+„Gespeicherte Listen (n)“ nur bei vorhandenen eigenen Listen. Im leeren Zustand
+werden diese Aktionen ausgeblendet. Alle Warenkorbaktionen funktionieren auch ohne JavaScript.
+
 ## Technische Schwerpunkte
 
 Die folgenden Konzepte sind im Code umgesetzt und durch Tests abgesichert.
