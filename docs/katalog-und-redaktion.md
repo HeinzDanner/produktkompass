@@ -102,12 +102,54 @@ Hinweis oben auf der Seite. Ein Produkt wird auf seiner Bearbeiten-Seite im
 Bereich „Produkt löschen“ gelöscht; dafür muss das Kästchen „Ja, endgültig
 löschen“ angehakt sein. Ohne Bestätigung bleibt das Produkt erhalten. Beim
 Löschen entfernt die Datenbank (Migration V34, `ON DELETE CASCADE`) auch alle
-Verweise: Favoriten, Nutzer-Tag-Zuordnungen, Warenkorbeinträge, Einträge als
+Verweise: Favoriten, Nutzer-Tag-Zuordnungen, Einkaufslisteneinträge, Einträge als
 Alternative bei anderen Produkten, redaktionelle Bewertungen und Meldungen.
-Gespeicherte Händler-Einkaufslisten behalten ihre Zeilen ohne Produktverweis. Stammdaten
-fragen vor dem Löschen zusätzlich per JavaScript nach. Enum-Werte wie
+Gespeicherte Händlerlisten behalten ihre Zeilen ohne Produktverweis. Enum-Werte wie
 Nutri-Score, Inhaltsstoffstatus, Labels und Verpackung erscheinen in der
 Oberfläche mit deutschen Anzeigenamen.
+
+### Produkteditor und redaktionelle Auswahl
+
+Anlegen und Bearbeiten nutzen das gemeinsame Fragment `product-form` mit
+`fieldset`/`legend` für Grunddaten, Zuordnung, Eigenschaften und Quellen.
+Nur beim Bearbeiten gibt es zusätzlich Alternativen. Die Such-Picker bleiben
+progressive Erweiterungen normaler Auswahllisten.
+Bei gespeicherten OFF-Daten erscheint rechts (auf schmalen Bildschirmen darunter)
+„Angaben laut Open Food Facts“ mit OFF-Badge: Marke, Kategorien, Nutri-Score,
+Labels und Packungsgröße. Der Kasten nutzt `OpenFoodFactsView`/`off-detail`,
+ist schreibgeschützt und übernimmt nichts automatisch in den Katalog.
+
+Die Produktliste filtert neben `query` und `quality` nach exakten redaktionellen
+Zuordnungen: `filterBrandId`, `filterCompanyId`, `filterCategoryId`, `filterSourceId`.
+OFF-Angaben ersetzen keine Zuordnung. Unbekannte positive IDs liefern eine leere
+Liste; nicht numerische oder nicht positive IDs und ungültige Enum-Werte liefern
+HTTP 400. Die zusätzlichen Namen vermeiden eine Kollision mit den eigentlichen
+Produktfeldern `brandId`/`companyId`. Alle Filter bleiben in GET-Suchformular,
+Seitennavigation, Editor-Links, Hidden-Feldern und „Zurück zur Liste“ erhalten.
+
+„Speichern und nächstes“ speichert und öffnet den nächsten passenden Eintrag
+derselben Auswahl, sortiert nach Name und danach ID. Beim Bearbeiten zählt die
+Position vor der Änderung, auch wenn der neue Name die Position verändert oder
+das Speichern die ausgewählte Lücke schließt. Der Nachfolger wird begrenzt in der
+Datenbank ermittelt; es wird kein Gesamtkatalog geladen. Ohne Nachfolger geht es
+mit „Keine weiteren Produkte in dieser Auswahl.“ zur gefilterten Liste.
+Das funktioniert auch ohne JavaScript. Redirect-Pfade sind fest; Filter werden
+typisiert geprüft und Suchtexte mit `UriComponentsBuilder` kodiert.
+
+### Stammdaten sicher löschen
+
+Löschen steht nur auf den Bearbeiten-Seiten und benötigt wie beim Produkt die
+Pflicht-Checkbox „Ja, endgültig löschen“. Zugeordnete Produkte blockieren das
+Löschen: Die Fehlermeldung nennt die Anzahl und verlinkt die exakt gefilterte
+Produktliste. Marken mit Nutzer-Tags, Unternehmen mit Tochterunternehmen,
+Kategorien mit Unterkategorien oder OFF-Zuordnungen und Quellen mit
+redaktionellen Bewertungen sind ebenfalls geschützt.
+Bei OFF-Zuordnungen führt der Hinweis zu `/admin/category-mappings`.
+Die Datenbank-Kaskade bleibt unverändert; es gibt dafür keine neue Migration
+und keine automatische Entfernung von Zuordnungen.
+Die gemeinsame Prüfung gilt auch für API-Löschwege (HTTP 409 bei Verwendung).
+Verwendungskontrolle, Löschung und Audit-Eintrag laufen in einer Transaktion;
+eine Zeilensperre verhindert neue gleichzeitige Verweise während des Löschens.
 
 Der gemeinsame `AuditLogService` ermittelt den Bearbeiter aus der authentifizierten
 Spring-Security-Sitzung bzw. API-Anmeldung, nicht aus Formulareingaben. Ohne
@@ -151,7 +193,7 @@ redaktionelle Prüfung des gesamten Datenbestands.
 
 | Bereich | Stand | Einordnung |
 |---|---|---|
-| Katalog | Fertig | Produktdetails, Marken/Unternehmen, Kategorien, öffentliche Suche ohne Anmeldung und API vorhanden; zusätzliche Warenkorbsuche mit persönlichen Tags. |
+| Katalog | Fertig | Produktdetails, Marken/Unternehmen, Kategorien, öffentliche Suche ohne Anmeldung und API vorhanden; zusätzliche Suche in der Einkaufsliste mit persönlichen Tags. |
 | Quellen / Prüfdatum | Teilweise fertig | Quellenzuordnung, öffentlich sichtbares Prüfdatum und Lückenfilter vorhanden; fehlende Belege oder Prüfdaten sind erkennbar, verhindern das Anzeigen eines Produkts aber nicht. Redaktionelle Datenpflege bleibt erforderlich. |
 | Alternativen | Teilweise fertig | Redaktionelle Zuordnung und automatische Vorschläge vorhanden; automatische Ähnlichkeit ist keine redaktionelle Verifikation. Prüfung der zugewiesenen Alternativen bleibt redaktionelle Aufgabe. |
 | Anmeldung | Fertig | Registrierung, Login/Logout, Rollen, CSRF und Kontosperren vorhanden. |
@@ -160,7 +202,7 @@ redaktionelle Prüfung des gesamten Datenbestands.
 | Audit-Log | Teilweise fertig | Kern-CRUD, Bewertungen, Rollen und Meldungsstatus protokolliert; neue Einträge mit Bearbeiter. Vollständige Feldhistorie und nachträgliche Zuordnung alter Einträge fehlen. |
 
 Die Backend-Bereiche folgen überwiegend Controller → Service → Repository.
-Im Warenkorb sind SQL, Tagkatalog, Suchprädikate und HTTP-Verarbeitung nun
+In der Einkaufsliste sind SQL, Tagkatalog, Suchprädikate und HTTP-Verarbeitung nun
 getrennt. Außerhalb davon bleiben ältere Vollkatalog-Suchmethoden
 im `ProductService` und HTTP-Fehler im `ProductReportService` Aufräumkandidaten.
 Das ist kein Anlass, funktionierende Bereiche ohne konkreten Bedarf umzubauen.

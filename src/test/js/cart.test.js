@@ -112,7 +112,7 @@ function assertQuantity(h, quantity) {
         assert.equal(get('[data-cart-trash]').hasAttribute('hidden'), quantity !== 1);
         assert.equal(Number(get('[data-cart-quantity]').textContent), quantity);
         assert.equal(get('.cart-decrease').getAttribute('aria-label'),
-            `${quantity === 1 ? 'Aus dem Warenkorb entfernen' : 'Menge verringern'}: Synthetic product`);
+            `${quantity === 1 ? 'Aus der Einkaufsliste entfernen' : 'Menge verringern'}: Synthetic product`);
         for (const button of panel.querySelectorAll('button')) assert.equal(button.disabled, false);
     }
 }
@@ -126,6 +126,8 @@ test('0 -> 1 -> 2 -> 1 -> 0 toggles HTML and SVG visibility and accessible label
     ]) {
         await h.submit(action, quantity);
         assertQuantity(h, quantity);
+        assert.equal(h.panels[0].querySelector('[data-cart-feedback]').textContent,
+            quantity === 0 ? 'Aus der Einkaufsliste entfernt.' : `Gespeichert: ${quantity} in der Einkaufsliste.`);
         const target = quantity === 0 ? '.cart-add' : action === 'INCREMENT' ? '.cart-increase' : '.cart-decrease';
         assert.equal(h.panels[0].querySelector(target).focused, true);
         const request = h.requests.at(-1);

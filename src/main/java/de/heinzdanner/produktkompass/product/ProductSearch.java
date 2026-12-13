@@ -22,6 +22,27 @@ public final class ProductSearch {
     private ProductSearch() {
     }
 
+    public static Specification<Product> adminMatching(AdminProductFilter filter) {
+        return matching(filter.query(), null, null, null, null, null, null, null)
+                .and(quality(filter.quality()))
+                .and((product, query, builder) -> {
+                    var predicates = new ArrayList<Predicate>();
+                    if (filter.brandId() != null) {
+                        predicates.add(builder.equal(product.get("brand").get("id"), filter.brandId()));
+                    }
+                    if (filter.companyId() != null) {
+                        predicates.add(builder.equal(product.get("company").get("id"), filter.companyId()));
+                    }
+                    if (filter.categoryId() != null) {
+                        predicates.add(builder.equal(product.join("categories").get("id"), filter.categoryId()));
+                    }
+                    if (filter.sourceId() != null) {
+                        predicates.add(builder.equal(product.join("sources").get("id"), filter.sourceId()));
+                    }
+                    return builder.and(predicates.toArray(Predicate[]::new));
+                });
+    }
+
     public static Specification<Product> quality(ProductQualityFilter filter) {
         return (product, query, builder) -> switch (filter) {
             case ALL -> builder.conjunction();

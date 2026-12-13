@@ -45,7 +45,7 @@ public class RecipeController {
         Set<String> supplied = parameters.keySet().stream().filter(key -> key.startsWith("food_"))
                 .collect(Collectors.toSet());
         if (items.isEmpty() || !expected.equals(supplied)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Die Auswahl passt nicht zum aktuellen Warenkorb.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Die Auswahl passt nicht zur aktuellen Einkaufsliste.");
         }
         var available = mealie.foods();
         Set<UUID> ids = available.stream().map(MealieClient.Food::id).collect(Collectors.toSet());

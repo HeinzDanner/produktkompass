@@ -69,13 +69,13 @@ class RetailerShoppingListIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(model().attribute("savedListCount", count))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString(
-                            "href=\"/account#einkaufslisten\">Gespeicherte Listen (" + count + ")</a>")));
+                            "href=\"/account#einkaufslisten\">Gespeicherte Händlerlisten (" + count + ")</a>")));
         }
         String html = mvc.perform(get("/cart/retailer-list").with(user("max")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String firstSection = html.substring(html.indexOf("<section"), html.indexOf("</section>"));
-        assertThat(firstSection).contains("href=\"/account#einkaufslisten\">Gespeicherte Listen</a>");
+        assertThat(firstSection).contains("href=\"/account#einkaufslisten\">Gespeicherte Händlerlisten</a>");
         cart.change("admin", source.getId(), CartService.Action.INCREMENT);
         for (String route : java.util.List.of("/cart", "/cart/retailer-list")) {
             mvc.perform(get(route).with(user("admin")))
@@ -170,6 +170,7 @@ class RetailerShoppingListIntegrationTest {
         mvc.perform(get(location + "/export.csv").with(user("max")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("haendlerliste-")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Haferdrink Natur")));
         mvc.perform(get(location).with(user("admin"))).andExpect(status().isNotFound());
     }

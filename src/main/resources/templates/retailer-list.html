@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Händler-Einkaufsliste erstellen – ProduktKompass</title>
+    <title>Händlerliste erstellen – ProduktKompass</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content">
     <section class="box">
-        <h1>Händler-Einkaufsliste erstellen</h1>
-        <p th:if="${savedListCount > 0}"><a th:href="@{/account} + '#einkaufslisten'">Gespeicherte Listen</a></p>
-        <p>Wähle einen Katalog. Für jeden Warenkorbartikel werden ähnliche Katalogprodukte vorgeschlagen.
+        <h1>Händlerliste erstellen</h1>
+        <p th:if="${savedListCount > 0}"><a th:href="@{/account} + '#einkaufslisten'">Gespeicherte Händlerlisten</a></p>
+        <p>Wähle einen Katalog. Für jeden Artikel in der Einkaufsliste werden ähnliche Katalogprodukte vorgeschlagen.
             Die bestehende Einkaufsliste bleibt unverändert.</p>
         <form method="get" th:action="@{/cart/retailer-list}" class="product-search">
             <label for="retailerCatalog">Katalog</label>
@@ -40,13 +40,13 @@
             Bitte Verpackung und Händlerangaben selbst prüfen. Es wird nichts automatisch ersetzt.</p>
         <form method="post" th:action="@{/cart/retailer-list}" class="retailer-list-form">
             <input type="hidden" name="catalogCode" th:value="${preview.catalog.code}">
-            <label for="listName">Name der neuen Einkaufsliste</label>
+            <label for="listName">Name der neuen Händlerliste</label>
             <input id="listName" type="text" name="name" maxlength="120" required
                    th:value="${defaultListName}">
             <div class="retailer-suggestions">
                 <article class="retailer-suggestion" th:each="item : ${preview.items}">
-                    <h3 th:text="${item.sourceName}">Warenkorbprodukt</h3>
-                    <p th:text="${'Menge im Warenkorb: ' + item.quantity}">Menge</p>
+                    <h3 th:text="${item.sourceName}">Produkt aus der Einkaufsliste</h3>
+                    <p th:text="${'Menge in der Einkaufsliste: ' + item.quantity}">Menge</p>
                     <label th:for="${'selection-' + item.sourceProductId}">Entscheidung für diesen Artikel</label>
                     <select th:id="${'selection-' + item.sourceProductId}"
                             th:name="${'selection_' + item.sourceProductId}" required>
@@ -86,12 +86,12 @@
                     </p>
                 </article>
             </div>
-            <p class="hint">Wähle für jeden Warenkorbartikel einen Katalogtreffer oder die manuelle Notiz.
+            <p class="hint">Wähle für jeden Artikel in der Einkaufsliste einen Katalogtreffer oder die manuelle Notiz.
                 Bereits bestätigte Treffer sind vorausgewählt und können geändert werden.</p>
-            <button type="submit" class="button primary">Auswahl als neue Liste speichern</button>
+            <button type="submit" class="button primary">Auswahl als neue Händlerliste speichern</button>
         </form>
     </section>
-    <p><a th:href="@{/cart}">Zurück zum Warenkorb</a></p>
+    <p><a th:href="@{/cart}">Zurück zur Einkaufsliste</a></p>
 </main>
 </body>
 </html>

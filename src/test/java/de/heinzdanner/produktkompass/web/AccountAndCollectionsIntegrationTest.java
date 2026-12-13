@@ -68,7 +68,7 @@ class AccountAndCollectionsIntegrationTest {
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(html).contains("Mein Profil", "Benutzername", "max", "Rolle", "Mitglied seit",
+        assertThat(html).contains("Mein Konto", "Meine Händlerlisten", "Benutzername", "max", "Rolle", "Mitglied seit",
                         "E-Mail &amp; Sicherheit", "action=\"/account/security/email\"", "name=\"_csrf\"",
                         "Synthetische Wochenliste", "href=\"/cart/retailer-lists/" + own + "\"",
                         "href=\"/cart/retailer-lists/" + own + "/export.csv\"",
@@ -83,9 +83,9 @@ class AccountAndCollectionsIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String nav = html.substring(html.indexOf("<nav class=\"topbar\""), html.indexOf("</nav>"));
         assertThat(nav).contains("class=\"nav-username\" href=\"/account\"", "href=\"/collections\"",
-                        "Meine Sammlungen", "href=\"/cart\"")
+                        "Meine Sammlungen", "href=\"/cart\">Einkaufsliste</a>", "aria-label=\"Mein Konto\">Mein Konto</a>")
                 .doesNotContain("Kontosicherheit", "/account/security", "href=\"/favorites\"",
-                        "href=\"/tags\"", "Meine Tags");
+                        "href=\"/tags\"", "Meine Tags", "Mein Profil", ">max</a>", "Warenkorb");
     }
 
     @Test

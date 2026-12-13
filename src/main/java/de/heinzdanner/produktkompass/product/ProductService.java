@@ -83,14 +83,28 @@ public class ProductService {
     }
 
     public Page<Product> getAdminProductPage(String text, ProductQualityFilter quality, int page, int size) {
-        Page<Product> results = findPage(ProductSearch.matching(text, null, null, null, null, null, null, null)
-                .and(ProductSearch.quality(quality)), page, size);
+        return getAdminProductPage(new AdminProductFilter(text, quality, null, null, null, null), page, size);
+    }
+
+    public Page<Product> getAdminProductPage(AdminProductFilter filter, int page, int size) {
+        Page<Product> results = findPage(ProductSearch.adminMatching(filter), page, size);
         if (!results.isEmpty()) {
             List<Long> ids = results.getContent().stream().map(Product::getId).toList();
             productRepository.findPageSources(ids);
             productRepository.findPageCategories(ids);
         }
         return results;
+    }
+
+    /** Use the original name/ID cursor, even when saving changes the name or closes a gap. */
+    public Optional<Long> getNextAdminProductId(AdminProductFilter filter, String originalName, Long currentId) {
+        Specification<Product> afterCurrent = (product, query, builder) -> builder.and(
+                builder.notEqual(product.get("id"), currentId),
+                builder.or(builder.greaterThan(product.get("name"), originalName),
+                        builder.and(builder.equal(product.get("name"), originalName),
+                                builder.greaterThan(product.get("id"), currentId))));
+        return productRepository.findBy(ProductSearch.adminMatching(filter).and(afterCurrent),
+                query -> query.sortBy(Sort.by("name", "id")).first()).map(Product::getId);
     }
 
     /** Counts products with the given editorial gap in the database without loading them. */

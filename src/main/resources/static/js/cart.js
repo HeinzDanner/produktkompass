@@ -11,7 +11,7 @@
         panel.querySelector('[data-cart-minus]').hidden = quantity === 1;
         panel.querySelector('[data-cart-trash]').toggleAttribute('hidden', quantity !== 1);
         panel.querySelector('.cart-decrease').setAttribute('aria-label',
-            `${quantity === 1 ? 'Aus dem Warenkorb entfernen' : 'Menge verringern'}: ${panel.dataset.cartName}`);
+            `${quantity === 1 ? 'Aus der Einkaufsliste entfernen' : 'Menge verringern'}: ${panel.dataset.cartName}`);
     }
     document.addEventListener('cart:sync', event => {
         const quantities = new Map(event.detail.items.map(item => [String(item.id), item.quantity]));
@@ -43,16 +43,16 @@
                 !response.headers.get('content-type')?.includes('application/json')) {
                 throw new Error(response.status === 403 || response.redirected
                     ? 'Sitzung abgelaufen. Bitte neu anmelden oder die Seite neu laden.'
-                    : 'Warenkorb konnte nicht gespeichert werden. Bitte erneut versuchen.');
+                    : 'Einkaufsliste konnte nicht gespeichert werden. Bitte erneut versuchen.');
             }
             const result = await response.json();
             if (String(result.productId) !== id || !Number.isInteger(result.quantity) || result.quantity < 0) {
-                throw new Error('Ungültige Antwort beim Speichern des Warenkorbs. Bitte Seite neu laden.');
+                throw new Error('Ungültige Antwort beim Speichern der Einkaufsliste. Bitte Seite neu laden.');
             }
             panels(id).forEach(item => {
                 render(item, result.quantity);
                 item.querySelector('[data-cart-feedback]').textContent = result.quantity === 0
-                    ? 'Aus dem Warenkorb entfernt.' : `Gespeichert: ${result.quantity} im Warenkorb.`;
+                    ? 'Aus der Einkaufsliste entfernt.' : `Gespeichert: ${result.quantity} in der Einkaufsliste.`;
             });
             document.dispatchEvent(new CustomEvent('cart:changed', { detail: result }));
             const target = panel.querySelector(result.quantity === 0 ? '.cart-add'
@@ -62,7 +62,7 @@
             else document.querySelector('[data-cart-summary]')?.focus();
         } catch (error) {
             panels(id).forEach(item => item.querySelector('[data-cart-feedback]').textContent =
-                error instanceof Error ? error.message : 'Warenkorb konnte nicht gespeichert werden.');
+                error instanceof Error ? error.message : 'Einkaufsliste konnte nicht gespeichert werden.');
         } finally {
             busy.delete(id);
             panels(id).forEach(item => item.querySelectorAll('button').forEach(button => button.disabled = false));

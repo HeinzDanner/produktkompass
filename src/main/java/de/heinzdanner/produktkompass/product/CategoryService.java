@@ -17,10 +17,12 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final AuditLogService auditLogService;
+    private final MasterDataUsageService usageService;
 
-    public CategoryService(CategoryRepository categoryRepository, AuditLogService auditLogService) {
+    public CategoryService(CategoryRepository categoryRepository, AuditLogService auditLogService, MasterDataUsageService usageService) {
         this.categoryRepository = categoryRepository;
         this.auditLogService = auditLogService;
+        this.usageService = usageService;
     }
 
     public List<LookupOption> getPublicCategories() {
@@ -70,6 +72,7 @@ public class CategoryService {
             return false;
         }
 
+        usageService.requireUnused(MasterDataUsageService.Type.CATEGORY, id);
         categoryRepository.deleteById(id);
         auditLogService.logAction("Category", id, "DELETE", "Deleted category with id: " + id);
         return true;

@@ -13,10 +13,12 @@
     <nav th:replace="~{fragments/admin-nav :: subnav('categories')}"></nav>
     <section class="box">
         <h1>Kategorie bearbeiten</h1>
+        <th:block th:replace="~{fragments/admin-nav :: alerts}"></th:block>
         <p><a th:href="@{/admin/categories}">&larr; Zur Kategorienliste</a></p>
 
         <form th:replace="~{fragments/master-forms :: nameDescription(${'/admin/categories/' + categoryId}, 'categoryRequest', 'category', 'Änderungen speichern')}"></form>
     </section>
+    <section th:replace="~{fragments/master-delete :: delete('/admin/categories', ${categoryId}, 'Kategorie')}"></section>
 </main>
 </body>
 </html>

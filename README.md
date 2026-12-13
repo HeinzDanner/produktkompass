@@ -27,17 +27,19 @@ wird als **unbekannt** angezeigt.
 | Bereich | Umgesetzt |
 |---|---|
 | **Katalog** (öffentlich) | Suche mit Filtern, Produktdetails mit Marken- und Unternehmensbezug, Quellen und Prüfdatum, redaktionelle und automatische Alternativen, Meldung fehlerhafter Daten |
-| **Persönlicher Bereich** | Gemeinsamer Einstieg „Anmelden“ für Login und Registrierung; Profil `/account` (Übersicht, E-Mail & Sicherheit, Einkaufslisten, gespeicherte Sucheinstellungen mit Zurücksetzen) über den Benutzernamen in der Navigation; „Meine Sammlungen“ `/collections` mit Favoriten und eigenen Tags; Warenkorb, Passwort-Wiederherstellung per E-Mail, Passwort und bestätigte E-Mail-Adresse im Profil ändern |
-| **Redaktion** | Produkte, Marken, Unternehmen, Kategorien und Quellen pflegen; Übersicht mit Kennzahlen, Produktliste mit Lückenfilter, Bearbeitung von Meldungen, Rollen und Audit-Log |
-| **Erweiterungen** (optional) | CSV-Import von Händlerkatalogen mit Einkaufslisten-Export; Rezeptideen aus einer selbst betriebenen Mealie-Instanz |
+| **Persönlicher Bereich** | Gemeinsamer Einstieg „Anmelden“ für Login und Registrierung; „Mein Konto“ `/account` (Benutzername in der Übersicht, E-Mail & Sicherheit, Händlerlisten, gespeicherte Sucheinstellungen mit Zurücksetzen); „Meine Sammlungen“ `/collections` mit Favoriten und eigenen Tags; Einkaufsliste, Passwort-Wiederherstellung per E-Mail, Passwort und bestätigte E-Mail-Adresse im Konto ändern |
+| **Redaktion** | Produkte, Marken, Unternehmen, Kategorien und Quellen pflegen; Übersicht mit Kennzahlen, Produktliste mit Lücken- und Zuordnungsfiltern, gruppierter Produkteditor mit OFF-Referenz und „Speichern und nächstes“, Löschschutz für benutzte Stammdaten, Bearbeitung von Meldungen, Rollen und Audit-Log |
+| **Erweiterungen** (optional) | CSV-Import von Händlerkatalogen mit Händlerlisten-Export; Rezeptideen aus einer selbst betriebenen Mealie-Instanz |
 | **REST-API** | `/api/v1` mit Seitenabfragen, Validierung, Rollen und CSRF-Schutz |
 
-Unter `/cart` zeigt die kompakte linke Spalte „Mein Warenkorb (n)“ mit der Anzahl
+Unter `/cart` zeigt die kompakte linke Spalte „Meine Einkaufsliste (n)“ mit der Anzahl
 unterschiedlicher Artikel. Bei Menge 1 entfernt der Mülleimer den Artikel, ab Menge 2
-verringert Minus die Menge. Hauptaktion ist „Händler-Einkaufsliste erstellen“;
+verringert Minus die Menge. Hauptaktion ist „Händlerliste erstellen“;
 Rezeptideen erscheinen nur mit konfigurierter Mealie-Base-URL und Token,
-„Gespeicherte Listen (n)“ nur bei vorhandenen eigenen Listen. Im leeren Zustand
-werden diese Aktionen ausgeblendet. Alle Warenkorbaktionen funktionieren auch ohne JavaScript.
+„Gespeicherte Händlerlisten (n)“ nur bei vorhandenen eigenen Listen. Im leeren Zustand
+werden diese Aktionen ausgeblendet. Alle Aktionen funktionieren auch ohne JavaScript.
+URLs und technische Namen bleiben unverändert (`/cart`, `/account#einkaufslisten`);
+der Händlerlisten-Export heißt `haendlerliste-<id>.csv`.
 
 ## Technische Schwerpunkte
 
@@ -108,7 +110,7 @@ Wird bereits ein PostgreSQL-Volume verwendet, ändert eine neue Umgebungsvariabl
 dessen bestehendes Passwort nicht automatisch.
 
 **Erster Rundgang:** Im Katalog ein Produkt suchen und die Details öffnen. Danach
-als Demo-Benutzer `max` / `pw` anmelden und Favoriten oder Warenkorb ausprobieren.
+als Demo-Benutzer `max` / `pw` anmelden und Favoriten oder Einkaufsliste ausprobieren.
 `admin` / `admin123` öffnet den Redaktionsbereich. Diese Demo-Zugänge gibt es nur
 lokal; mit dem Profil `prod` werden sie nicht angelegt und der Demo-Hinweis auf der Login-Seite entfällt.
 
@@ -183,7 +185,7 @@ Was ich am bestehenden Code verbessern würde, jeweils mit Grund:
 | [Katalog, Suche und Redaktion](docs/katalog-und-redaktion.md) | Seitenabfragen, Such-API, Alternativensuche, Admin-Bereich, Quellen, Rollen, Fehlerseiten |
 | [Sicherheit](docs/sicherheit.md) | Login-Schutz, Rate-Limits, Passwortregel, Passwort-Wiederherstellung, Passwort- und E-Mail-Wechsel im Profil, Mailpit-Demo, CSRF |
 | [Open-Food-Facts-Daten](docs/open-food-facts.md) | Datenmodell, Testimport, Zuordnungen, Anzeige, Filtersemantik |
-| [Warenkorb und Einkaufslisten](docs/warenkorb-und-einkaufslisten.md) | Warenkorb und Tag-Suche, Händlerkataloge, Mealie-Anbindung |
+| [Einkaufsliste und Händlerlisten](docs/warenkorb-und-einkaufslisten.md) | Einkaufsliste und Tag-Suche, Händlerkataloge, Mealie-Anbindung |
 | [Entwicklung, CI und Betrieb](docs/entwicklung-und-betrieb.md) | Profile, lokale Datenbank, CI- und Sonar-Einrichtung, Profil `prod` |
 
 ## Entwicklung mit KI-Unterstützung

@@ -4,6 +4,7 @@ import de.heinzdanner.produktkompass.product.BrandService;
 import de.heinzdanner.produktkompass.product.CategoryService;
 import de.heinzdanner.produktkompass.product.CompanyService;
 import de.heinzdanner.produktkompass.product.SourceService;
+import de.heinzdanner.produktkompass.product.MasterDataInUseException;
 import de.heinzdanner.produktkompass.product.dto.BrandRequest;
 import de.heinzdanner.produktkompass.product.dto.CategoryRequest;
 import de.heinzdanner.produktkompass.product.dto.CompanyRequest;
@@ -180,23 +181,23 @@ public class AdminMasterDataController {
     // ---- delete ----
 
     @PostMapping("/admin/brands/{id}/delete")
-    public String deleteBrand(@PathVariable Long id, RedirectAttributes redirect) {
-        return delete(BRANDS, redirect, () -> brandService.deleteBrand(id));
+    public String deleteBrand(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean confirm, RedirectAttributes redirect) {
+        return delete(BRANDS, id, confirm, redirect, () -> brandService.deleteBrand(id));
     }
 
     @PostMapping("/admin/companies/{id}/delete")
-    public String deleteCompany(@PathVariable Long id, RedirectAttributes redirect) {
-        return delete(COMPANIES, redirect, () -> companyService.deleteCompany(id));
+    public String deleteCompany(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean confirm, RedirectAttributes redirect) {
+        return delete(COMPANIES, id, confirm, redirect, () -> companyService.deleteCompany(id));
     }
 
     @PostMapping("/admin/categories/{id}/delete")
-    public String deleteCategory(@PathVariable Long id, RedirectAttributes redirect) {
-        return delete(CATEGORIES, redirect, () -> categoryService.deleteCategory(id));
+    public String deleteCategory(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean confirm, RedirectAttributes redirect) {
+        return delete(CATEGORIES, id, confirm, redirect, () -> categoryService.deleteCategory(id));
     }
 
     @PostMapping("/admin/sources/{id}/delete")
-    public String deleteSource(@PathVariable Long id, RedirectAttributes redirect) {
-        return delete(SOURCES, redirect, () -> sourceService.deleteSource(id));
+    public String deleteSource(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean confirm, RedirectAttributes redirect) {
+        return delete(SOURCES, id, confirm, redirect, () -> sourceService.deleteSource(id));
     }
 
     // ---- shared flow ----
@@ -252,11 +253,22 @@ public class AdminMasterDataController {
         return redirectTo(type);
     }
 
-    private String delete(MasterType type, RedirectAttributes redirect, Supplier<Boolean> action) {
-        if (Boolean.TRUE.equals(action.get())) {
-            redirect.addFlashAttribute(SUCCESS, type.singular() + " wurde gelöscht.");
-        } else {
-            redirect.addFlashAttribute(ERROR, type.singular() + " wurde nicht gefunden.");
+    private String delete(MasterType type, Long id, boolean confirm, RedirectAttributes redirect, Supplier<Boolean> action) {
+        if (!confirm) {
+            redirect.addFlashAttribute(ERROR, "Bitte bestätige das Löschen mit dem Häkchen „Ja, endgültig löschen“.");
+            return "redirect:" + type.path() + "/" + id + "/edit";
+        }
+        try {
+            if (Boolean.TRUE.equals(action.get())) {
+                redirect.addFlashAttribute(SUCCESS, type.singular() + " wurde gelöscht.");
+            } else {
+                redirect.addFlashAttribute(ERROR, type.singular() + " wurde nicht gefunden.");
+            }
+        } catch (MasterDataInUseException exception) {
+            redirect.addFlashAttribute(ERROR, exception.getReason());
+            redirect.addFlashAttribute("adminErrorUrl", exception.getUsageUrl());
+            redirect.addFlashAttribute("adminErrorLink", exception.getUsageLink());
+            return "redirect:" + type.path() + "/" + id + "/edit";
         }
         return redirectTo(type);
     }

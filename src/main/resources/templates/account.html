@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mein Profil – ProduktKompass</title>
+    <title>Mein Konto – ProduktKompass</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main class="container page-content account-page">
     <section class="box" aria-labelledby="uebersicht">
-        <h1 id="uebersicht">Mein Profil</h1>
+        <h1 id="uebersicht">Mein Konto</h1>
         <dl class="account-facts">
             <dt>Benutzername</dt>
             <dd th:text="${account.username}">max</dd>
@@ -72,14 +72,14 @@
     </section>
 
     <section class="box" id="einkaufslisten" aria-labelledby="einkaufslisten-titel">
-        <h2 id="einkaufslisten-titel">Meine Einkaufslisten</h2>
+        <h2 id="einkaufslisten-titel">Meine Händlerlisten</h2>
         <div th:replace="~{fragments/retailer-shopping-lists :: list(${shoppingLists})}"></div>
     </section>
 
     <section class="box" id="sucheinstellungen" aria-labelledby="sucheinstellungen-titel">
         <h2 id="sucheinstellungen-titel">Sucheinstellungen</h2>
         <div th:if="${param.preferencesReset}" class="alert success" role="status">Sucheinstellungen wurden zurückgesetzt.</div>
-        <p class="hint">Diese Tags werden bei der Warenkorb-Suche gespeichert und dort vorausgewählt.</p>
+        <p class="hint">Diese Tags werden bei der Suche in der Einkaufsliste gespeichert und dort vorausgewählt.</p>
         <div th:if="${#lists.isEmpty(preferredTags) and #lists.isEmpty(excludedTags)}" class="empty-state">
             Keine gespeicherten Sucheinstellungen.
         </div>
@@ -103,7 +103,7 @@
               method="post" th:action="@{/account/search-preferences/reset}">
             <button type="submit" class="secondary">Sucheinstellungen zurücksetzen</button>
         </form>
-        <p><a th:href="@{/cart}">Sucheinstellungen im Warenkorb bearbeiten</a></p>
+        <p><a th:href="@{/cart}">Sucheinstellungen in der Einkaufsliste bearbeiten</a></p>
     </section>
 </main>
 </body>

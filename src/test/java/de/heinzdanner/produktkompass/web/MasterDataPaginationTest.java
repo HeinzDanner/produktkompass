@@ -186,10 +186,10 @@ class MasterDataPaginationTest {
         assertThat(edit).contains("id=\"sourceTitle\"", "href=\"/admin/sources\"",
                 "action=\"/admin/sources/" + sourceFixtures.getFirst().getId() + "\"");
         mvc.perform(post("/admin/sources/" + sourceFixtures.getFirst().getId() + "/delete")
-                        .with(user("editor").roles("EDITOR")).with(csrf()))
+                        .with(user("editor").roles("EDITOR")).with(csrf()).param("confirm", "true"))
                 .andExpect(redirectedUrl("/admin/sources"))
                 .andExpect(flash().attribute("adminSuccess", "Quelle wurde gelöscht."));
-        mvc.perform(post("/admin/sources/999999/delete").with(user("admin").roles("ADMIN")).with(csrf()))
+        mvc.perform(post("/admin/sources/999999/delete").with(user("admin").roles("ADMIN")).with(csrf()).param("confirm", "true"))
                 .andExpect(redirectedUrl("/admin/sources"))
                 .andExpect(flash().attribute("adminError", "Quelle wurde nicht gefunden."));
     }

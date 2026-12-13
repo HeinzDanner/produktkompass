@@ -37,10 +37,6 @@
                 </div>
                 <div class="admin-item-actions">
                     <a th:href="@{${master.path + '/' + item.id + '/edit'}}" class="button secondary">Bearbeiten</a>
-                    <form th:action="@{${master.path + '/' + item.id + '/delete'}}" method="post"
-                          onsubmit="return confirm('Eintrag wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.');">
-                        <button type="submit" class="button secondary danger">Löschen</button>
-                    </form>
                 </div>
             </div>
         </div>

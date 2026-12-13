@@ -1,8 +1,13 @@
-# Warenkorb, Händlerkataloge und Mealie-Rezeptideen
+# Einkaufsliste, Händlerlisten und Mealie-Rezeptideen
 
 Teil der Projektdokumentation von ProduktKompass. Überblick, Schnellstart und technische Schwerpunkte stehen in der [README](../README.md).
 
-## Persönlicher Warenkorb
+## Persönliche Einkaufsliste
+
+Die Oberfläche nennt `/cart` „Einkaufsliste“ und gespeicherte händlerspezifische
+Listen „Händlerlisten“. Technische Namen, Pakete, Klassen und URLs bleiben
+unverändert. `/account` ist über „Mein Konto“ erreichbar; der Benutzername steht
+in dessen Übersicht, nicht im Navigationslink oder dessen ARIA-Label.
 
 Der öffentliche Produktkatalog bietet ohne Anmeldung ein Suchfeld und eine
 Kategorieauswahl. „Suchen“ sendet die Auswahl per GET an `/products` und startet
@@ -17,7 +22,7 @@ die sichtbaren Suchbedingungen auf. Der frühere
 umfangreiche Filterblock bleibt entfernt; zusätzliche URL- und API-Filter bleiben
 verfügbar und werden beim Absenden der Suche beibehalten.
 Bei angemeldeten Benutzern stehen
-passende eigene Favoriten im Katalog und in der Warenkorb-Suche zuerst, bereits
+passende eigene Favoriten im Katalog und in der Suche der Einkaufsliste zuerst, bereits
 vor der Seiteneinteilung. Beide Suchwege verwenden dieselbe Wortlogik und
 Textrelevanz: Alle Suchwörter müssen vorkommen, dürfen aber unterschiedliche
 Felder treffen (z. B. „Bio Schokolade“: Bio-Label und Produktname).
@@ -27,7 +32,7 @@ Nach den Favoriten entscheidet die Textrelevanz: exakter Produktname (App oder O
 Namensanfang, zusammenhängender Text im Namen, Anzahl der Suchwörter im Namen
 und anschließend in der Marke. Produktname und ID lösen Gleichstände stabil auf.
 Ohne Suchtext bleibt die alphabetische Reihenfolge innerhalb der Favoritenpriorität.
-Persönliche Tag-Bevorzugungen und Ausschlüsse stehen nur im Warenkorb zur Verfügung;
+Persönliche Tag-Bevorzugungen und Ausschlüsse stehen nur in der Einkaufsliste zur Verfügung;
 der Tag-Boost liegt dort zwischen Favoritenpriorität und Textrelevanz.
 Suchbedingungen und harte Ausschlüsse gelten weiterhin auch für Favoriten.
 Gäste können öffentliche Tags ohne Speicherung im Benutzerkonto verwenden.
@@ -41,7 +46,7 @@ werden weiterverwendet; Gäste werden zur Anmeldung geführt. Mit JavaScript wir
 Herz ohne Seitenwechsel umgeschaltet; in der Favoritenansicht von „Meine Sammlungen“
 verschwindet die entfernte Karte sofort. Ohne JavaScript leitet das Hinzufügen fest
 zum Katalog und das Entfernen fest zu `/collections` weiter; Redirect-Ziele werden nicht aus Request-Parametern übernommen. Dieselbe Darstellung gilt
-für Katalog, Meine Sammlungen, Warenkorb-Suchergebnisse und weitere Produktansichten.
+für Katalog, Meine Sammlungen, Suchergebnisse der Einkaufsliste und weitere Produktansichten.
 Die Kartenspalten richten sich nach dem tatsächlich verfügbaren Platz im
 jeweiligen Bereich, damit auch neben der Tag-Suche keine zu schmalen Karten entstehen.
 
@@ -118,7 +123,7 @@ auch wenn ein Feld geleert wird. Redaktionelle Zuordnungen bleiben unberührt.
 Die öffentliche Auswahl lädt nur die Katalogkategorien; OFF-Begriffe
 ohne Zuordnung bleiben über die Freitextsuche und den exakten OFF-Filter auffindbar.
 
-Der Warenkorbbereich trennt HTTP/Session-/Model-Aufgaben (`CartController`),
+Der Einkaufslistenbereich trennt HTTP/Session-/Model-Aufgaben (`CartController`),
 Anwendungsabläufe (`CartService`, `CartSearchService`, `CartSearchPreferences`)
 und JDBC-Datenzugriff (`CartRepository`, `CartSearchPreferencesRepository`).
 `CartTagCatalog` übernimmt Tag-Katalog, Aliasauflösung und Auswahlvalidierung;
@@ -127,39 +132,39 @@ Zustände zentral; HTML, JavaScript und gespeicherte Werte bleiben kompatibel.
 Das Speichern einer Tag-Auswahl validiert nur die Tags und führt keine Produktsuche
 aus. Transaktionen und die benutzerbezogenen Sperren bleiben auf Service-Ebene wirksam.
 
-Angemeldete Benutzer können Produkte dauerhaft in ihrem Warenkorb speichern.
-Unter den Favoriten wechselt das Panel zwischen „In den Warenkorb“, einem
+Angemeldete Benutzer können Produkte dauerhaft in ihrer Einkaufsliste speichern.
+Unter den Favoriten wechselt das Panel zwischen „In die Einkaufsliste“, einem
 Entfernen-Symbol bei Menge 1 und Minus/Menge/Plus bei größeren Mengen.
 Änderungen werden ohne Seitenwechsel gespeichert; Fehler und abgelaufene
 Sitzungen werden im Panel angezeigt. Ohne JavaScript funktionieren dieselben
-POST-Formulare mit Weiterleitung zur Warenkorbübersicht `/cart`.
+POST-Formulare mit Weiterleitung zur Einkaufslistenübersicht `/cart`.
 Nicht angemeldete Benutzer sehen kein Panel und keinen reservierten Leerraum.
 
 Migration V21 speichert je Benutzer/Produkt eine positive Ganzzahl mit eindeutigem
 Schlüssel und Löschkaskaden. Änderungen sind authentifiziert, CSRF-geschützt und
 werden pro Benutzer transaktional serialisiert, damit parallele Klicks keine
 Mengen verlieren. Der Besitzer wird ausschließlich aus der Anmeldung ermittelt.
-Menge 0 entfernt den Eintrag. Der Warenkorb bleibt nach Abmeldung erhalten.
-Er ist eine Einkaufsliste, kein Bestell- oder Bezahlprozess.
+Menge 0 entfernt den Eintrag. Die Einkaufsliste bleibt nach Abmeldung erhalten.
+Sie ist kein Bestell- oder Bezahlprozess.
 
-Die Warenkorbübersicht enthält links die Einkaufsliste, in der Mitte das Suchfeld
+Die Einkaufslistenübersicht enthält links die Artikel, in der Mitte das Suchfeld
 mit der Tag-Suche direkt darunter und rechts die serverseitig paginierten
 Produkttreffer (12 je Seite). Die Treffer scrollen eigenständig. Bei weniger Platz
-stehen sie unter Warenkorb und Suchsteuerung; auf kleinen Bildschirmen stehen
+stehen sie unter Einkaufsliste und Suchsteuerung; auf kleinen Bildschirmen stehen
 alle drei Bereiche untereinander.
 Mengenänderungen synchronisieren Einkaufsliste und Trefferkarten ohne Seitenwechsel.
 Die linke Spalte bleibt auf größeren Bildschirmen sticky und ist etwa 260–300 px breit.
 Pro Artikel stehen der auf zwei Zeilen begrenzte Name (vollständig als Tooltip)
 und ein kompakter Stepper mit mindestens 40 px hohen Buttons nebeneinander.
-„Mein Warenkorb (n)“ zählt unterschiedliche Produkte, nicht die Summe ihrer Mengen;
+„Meine Einkaufsliste (n)“ zählt unterschiedliche Produkte, nicht die Summe ihrer Mengen;
 Anzahl, Leerzustand und Aktionen werden auch nach JavaScript-Änderungen aktualisiert.
 Bei Menge 1 erscheint nur der Mülleimer, ab Menge 2 nur Minus im linken Stepper-Button.
 Im leeren Zustand steht „Noch leer. Such rechts nach Produkten und füge sie mit + hinzu.“
-sowie der Hinweis, dass keine Bestellungen ausgelöst werden; Aktionen sind ausgeblendet.
-Sonst ist „Händler-Einkaufsliste erstellen“ die einzige Hauptaktion.
+Aktionen sind ausgeblendet; der frühere Bestellhinweis entfällt.
+Sonst ist „Händlerliste erstellen“ die einzige Hauptaktion.
 Darunter führen Textlinks zu konfigurierten Rezeptideen und, bei vorhandenen eigenen
-Listen, „Gespeicherte Listen (n)“ zu `/account#einkaufslisten`.
-Auch oben auf `/cart/retailer-list` erscheint „Gespeicherte Listen“ nur bei eigenen Listen.
+Listen, „Gespeicherte Händlerlisten (n)“ zu `/account#einkaufslisten`.
+Auch oben auf `/cart/retailer-list` erscheint „Gespeicherte Händlerlisten“ nur bei eigenen Listen.
 Serverseitige Darstellung und CSRF-geschützte POST-Formulare unterstützen dieselben
 Zustände ohne JavaScript.
 
@@ -169,7 +174,7 @@ weitere OFF-Tags aus dem importierten Tag-Katalog und eigene persönliche Tags
 (einschließlich Markenzuordnungen) bleiben eigenständig. Die Herkunft steht am Chip;
 Open-Food-Facts-Daten sind mit einer kleinen „OFF“-Plakette markiert.
 Ausgeschlossene Tags entfernen passende Produkte nur aus den Suchtreffern, niemals
-aus dem Warenkorb. Jeder erfüllte bevorzugte Tag zählt einmal für die Rangfolge;
+aus der Einkaufsliste. Jeder erfüllte bevorzugte Tag zählt einmal für die Rangfolge;
 danach entscheidet die Textrelevanz: exakter Produktname (App oder OFF), Name
 beginnt mit dem Suchtext, Name enthält den Suchtext, Anzahl der Suchwörter im
 Namen und anschließend in der Marke. Produktname und ID lösen Gleichstände stabil auf.
@@ -185,7 +190,7 @@ Die Kapsel ist optisch klein, hat aber eine vergrößerte unsichtbare Klickfläc
 Ohne JavaScript bleibt eine Auswahlbox als Fallback verfügbar.
 Zusätzlich zum Suchtext lässt sich eine Kategorie wählen; Suchtext und Kategorie
 bleiben während der Sitzung erhalten. Der Textlink „Suche zurücksetzen“ leert beide.
-„Alle Tags zurücksetzen“ lässt Suchtext, Kategorie, Warenkorb und Mengen unverändert.
+„Alle Tags zurücksetzen“ lässt Suchtext, Kategorie, Einkaufsliste und Mengen unverändert.
 Suchzustände stehen in der URL und werden zusätzlich dauerhaft pro Benutzer
 gespeichert (Migration V22). Beim Öffnen ohne explizite Tag-Auswahl werden die
 gespeicherten Präferenzen geladen, auch nach Abmeldung oder auf anderen Geräten.
@@ -194,14 +199,14 @@ Produkte und Tag-Zuordnungen werden dabei nicht verändert. Schreibzugriffe sind
 CSRF-geschützt; persönliche Tags werden auf Besitz geprüft. Gelöschte persönliche
 Tags werden beim Laden ignoriert. Ohne JavaScript speichert „Suchen“ die
 Auswahl ebenfalls; Suchtext und Kategorie bleiben bei Anwendung und Zurücksetzen erhalten.
-Im Profil `/account` (Abschnitt „Sucheinstellungen“) sind die gespeicherten
+Unter „Mein Konto“ `/account` (Abschnitt „Sucheinstellungen“) sind die gespeicherten
 bevorzugten und ausgeschlossenen Tags sichtbar und lassen sich per CSRF-geschütztem
 POST komplett zurücksetzen; danach geht es fest zurück zu `/account`.
 Die Produktsuche startet über „Suchen“ (auch per Enter),
 nicht automatisch beim Tippen oder Ändern der Tags. Jeder Suchaufruf verwendet
 den aktuellen Text und die ausgewählten Tags, auch bei unveränderter Eingabe.
 Tag-Änderungen werden unabhängig davon automatisch gespeichert und bleiben
-beim Navigieren zu Details, Katalog und zurück zum Warenkorb erhalten.
+beim Navigieren zu Details, Katalog und zurück zur Einkaufsliste erhalten.
 Interne Links warten nötigenfalls auf noch laufende Speichervorgänge.
 Der zuletzt ausgeführte Suchtext bleibt in der Anmeldungssitzung erhalten;
 noch nicht abgesendete Eingaben werden zusätzlich je Benutzer im Browser-Tab
@@ -222,9 +227,9 @@ Die Suche lädt ausschließlich das HTML-Trefferfragment über `/cart/results`.
 Dabei wird nicht die ganze Seite gerendert oder der gesamte
 OFF-Tag-Katalog geladen; ausgewählte Tags werden weiterhin serverseitig validiert.
 
-## Händlerkataloge und Einkaufslisten
+## Händlerkataloge und Händlerlisten
 
-Im Warenkorb kann eine neue, händlerspezifische Einkaufsliste aus einem gespeicherten
+In der Einkaufsliste kann eine neue Händlerliste aus einem gespeicherten
 Katalog erstellt werden. Ein Admin importiert dazu über `/admin/retailer-catalog`
 eine UTF-8-CSV mit Semikolon-Trennung. Die herunterladbare Vorlage zeigt die
 unterstützten Spalten: Produktname (Pflicht), externe ID, Marke, Kategoriepfad,
@@ -233,12 +238,12 @@ Spuren und Verfügbarkeit. URLs müssen HTTP(S) sein. Je Händlercode wird der
 Snapshot vollständig ersetzt; fehlerhafte Importe überschreiben den bisherigen
 Bestand nicht. Der Import ruft keine Händlerseite oder URL ab.
 
-Für jedes Produkt im Warenkorb muss der Nutzer einen vorgeschlagenen Katalogtreffer
+Für jedes Produkt in der Einkaufsliste muss der Nutzer einen vorgeschlagenen Katalogtreffer
 bestätigen oder den Originalnamen als manuell zu prüfende Position übernehmen.
 Vorschläge verwenden Namen, Kategorien und explizit vorhandene Vorlieben; sie
 bestätigen weder das Sortiment einer bestimmten Filiale noch aktuelle Verfügbarkeit.
 Zusätzlich werden die bekannten Katalog- und OFF-Labels des jeweiligen
-Warenkorbprodukts mit den importierten Händler-Tags verglichen. Nach den explizit
+Produkts aus der Einkaufsliste mit den importierten Händler-Tags verglichen. Nach den explizit
 bevorzugten Tags werden Kandidaten mit mehr passenden Ausgangslabels höher
 sortiert, danach entscheidet die Text-/Kategorieähnlichkeit. Explizite Ausschlüsse
 gelten unverändert. Gleichwertige Katalog-/OFF-Labels zählen nicht doppelt.
@@ -248,8 +253,9 @@ aus Zutatenlücken abgeleitet. Kandidaten ohne Labeltreffer bleiben auswählbar.
 Bestätigte Treffer werden nutzerbezogen für spätere Vorschauen vorgemerkt. Die
 gespeicherte Liste behält Namen, Mengen und Preise als Snapshot und kann als
 Semikolon-CSV exportiert werden. Tabellenkalkulations-Formelpräfixe in Textfeldern
-werden beim Export entschärft. Alle gespeicherten Listen stehen im Profil
-`/account` unter „Meine Einkaufslisten“ mit Detail- und CSV-Link; der Warenkorb
+werden beim Export entschärft. Der Dateiname lautet `haendlerliste-<id>.csv`;
+Export-URL und CSV-Spalten bleiben unverändert. Alle gespeicherten Listen stehen
+unter „Mein Konto“ `/account` im Abschnitt „Meine Händlerlisten“ mit Detail- und CSV-Link; die Einkaufsliste
 verlinkt dorthin.
 
 Der vorinstallierte `DEMO`-Katalog enthält ausschließlich synthetische Beispiele
@@ -259,19 +265,19 @@ Echte lokale Importdaten müssen unabhängig von der technischen Importfunktion
 rechtmäßig erhoben und genutzt werden. Fehlende Zutaten-, Allergen- und
 Spurenangaben bleiben unbekannt und werden nicht als „frei davon“ interpretiert.
 
-## Rezeptideen aus dem Warenkorb mit Mealie
+## Rezeptideen aus der Einkaufsliste mit Mealie
 
-Im nicht leeren Warenkorb führt „Rezeptideen (Mealie)“ zu `/cart/recipes`.
+In der nicht leeren Einkaufsliste führt „Rezeptideen (Mealie)“ zu `/cart/recipes`.
 Der Link erscheint nur, wenn Base-URL und API-Token nicht leer sind.
 Die optionale Anbindung sucht **bestehende Rezepte in einer eigenen lokalen
 Mealie-Instanz**, sie generiert keine Rezepte und nutzt keinen öffentlichen
-Rezeptkatalog. Jedes Warenkorbprodukt muss bewusst einer strukturierten
+Rezeptkatalog. Jedes Produkt aus der Einkaufsliste muss bewusst einer strukturierten
 Mealie-Zutat zugeordnet oder übersprungen werden. Es gibt keine automatische
 Gleichsetzung von Produktname und Zutat.
 
 Erst beim Absenden gehen die ausgewählten Zutaten-UUIDs an Mealie.
 Benutzername, Produktnamen, Mengen und persönliche Vorlieben werden nicht
-übermittelt; der Warenkorb bleibt unverändert. Gleiche Zutaten werden für die
+übermittelt; die Einkaufsliste bleibt unverändert. Gleiche Zutaten werden für die
 Rezeptsuche zusammengefasst. Die Vorschau zeigt Rezeptnamen und fehlende Zutaten.
 „Keine fehlende strukturierte Zutat“ ist **keine Aussage über ausreichende
 Mengen, Vorräte, Allergene oder unstrukturierte Rezeptangaben**.
@@ -310,7 +316,7 @@ setzen. Diese erste Integration akzeptiert ausschließlich HTTP auf
 werden abgewiesen. Der ProduktKompass-App-Container kann mit dieser
 Loopback-Adresse nicht auf den separaten Mealie-Container zugreifen.
 Eine netzwerkfähige oder nutzerindividuelle Anbindung ist nicht enthalten.
-Ohne Base-URL oder Token bleibt der Warenkorb-Link ausgeblendet; beim direkten
+Ohne Base-URL oder Token bleibt der Einkaufslisten-Link ausgeblendet; beim direkten
 Aufruf von `/cart/recipes` erscheint ein Einrichtungshinweis. Verbindungs-, Authentifizierungs-
 und ungültige API-Antworten werden als Fehler gezeigt, nicht als leere Treffer.
 
@@ -325,7 +331,7 @@ Lege beispielsweise diese selbst erstellten Testrezepte in Mealie an, mit
 | Demo-Kichererbsenpfanne | Kichererbsen, Tomaten, Olivenöl |
 | Demo-Haferbrei | Haferflocken, Haferdrink |
 
-Fülle den ProduktKompass-Warenkorb etwa mit Reis und Tomaten, ordne die beiden
+Fülle die ProduktKompass-Einkaufsliste etwa mit Reis und Tomaten, ordne die beiden
 Mealie-Zutaten zu und starte die Suche. Olivenöl sollte beim entsprechenden
 Testrezept als fehlende Zutat erscheinen. Ein Nonfood-Artikel kann bewusst
 übersprungen werden. Mengenumrechnung und Ernährungs-/Allergenprüfung sind

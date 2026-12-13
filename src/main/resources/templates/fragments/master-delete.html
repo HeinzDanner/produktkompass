@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="delete(path, id, label)" class="box admin-danger-zone" aria-labelledby="deleteMasterHeading">
+    <h2 id="deleteMasterHeading" th:text="${label + ' löschen'}">Eintrag löschen</h2>
+    <p>Nur unbenutzte Einträge können gelöscht werden. Bestehende Zuordnungen werden nicht entfernt.
+        Diese Aktion kann nicht rückgängig gemacht werden.</p>
+    <form th:action="@{${path + '/' + id + '/delete'}}" method="post" class="admin-form">
+        <label for="confirmDelete">
+            <input id="confirmDelete" type="checkbox" name="confirm" value="true" required>
+            Ja, endgültig löschen
+        </label>
+        <button type="submit" class="button secondary danger" th:text="${label + ' löschen'}">Löschen</button>
+    </form>
+</section>
+</body>
+</html>

@@ -2,7 +2,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="list(shoppingLists)">
-    <div th:if="${#lists.isEmpty(shoppingLists)}" class="empty-state">Noch keine Händler-Einkaufslisten gespeichert.</div>
+    <div th:if="${#lists.isEmpty(shoppingLists)}" class="empty-state">Noch keine Händlerlisten gespeichert.</div>
     <div class="admin-list" th:unless="${#lists.isEmpty(shoppingLists)}">
         <article class="admin-item" th:each="list : ${shoppingLists}">
             <div>
@@ -17,7 +17,7 @@
                th:attr="aria-label=${'CSV-Export von ' + list.name}">CSV</a>
         </article>
     </div>
-    <p><a class="button secondary" th:href="@{/cart}">Zum Warenkorb</a>
+    <p><a class="button secondary" th:href="@{/cart}">Zur Einkaufsliste</a>
         <a class="button primary" th:href="@{/cart/retailer-list}">Neue Liste erstellen</a></p>
 </div>
 </body>
