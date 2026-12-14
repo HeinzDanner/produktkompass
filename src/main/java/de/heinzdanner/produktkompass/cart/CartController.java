@@ -5,22 +5,20 @@ import de.heinzdanner.produktkompass.recipe.MealieClient;
 import de.heinzdanner.produktkompass.retailer.RetailerShoppingListService;
 import de.heinzdanner.produktkompass.user.AppUserService;
 import org.springframework.stereotype.Controller;
-import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 import jakarta.servlet.http.HttpSession;
 
 import java.security.Principal;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Map;
 
 @Controller
 @RequestMapping("/cart")
@@ -52,7 +50,7 @@ public class CartController {
                        @RequestParam(defaultValue = "") List<String> preferred,
                        @RequestParam(defaultValue = "") List<String> excluded,
                        @RequestParam(defaultValue = "0") int page,
-                       @RequestParam Map<String, String> parameters, HttpSession session) {
+                       @RequestParam MultiValueMap<String, String> parameters, HttpSession session) {
         var criteria = sessionCriteria(query, categoryId, parameters, session);
         model.addAttribute("items", service.items(principal.getName()));
         model.addAttribute("mealieConfigured", mealie.configured());
@@ -69,7 +67,7 @@ public class CartController {
                           @RequestParam(defaultValue = "") List<String> preferred,
                           @RequestParam(defaultValue = "") List<String> excluded,
                           @RequestParam(defaultValue = "0") int page,
-                          @RequestParam Map<String, String> parameters, HttpSession session) {
+                          @RequestParam MultiValueMap<String, String> parameters, HttpSession session) {
         var criteria = sessionCriteria(query, categoryId, parameters, session);
         addSearchModel(principal.getName(), model, criteria, preferred, excluded, page, parameters, false);
         return "cart :: results";
@@ -77,7 +75,7 @@ public class CartController {
 
     private record SearchCriteria(String query, Long categoryId) {}
 
-    private SearchCriteria sessionCriteria(String query, Long categoryId, Map<String, String> parameters,
+    private SearchCriteria sessionCriteria(String query, Long categoryId, MultiValueMap<String, String> parameters,
                                            HttpSession session) {
         if (parameters.containsKey("query")) {
             session.setAttribute("cartSearchQuery", query);
@@ -91,70 +89,71 @@ public class CartController {
     }
 
     private void addSearchModel(String username, Model model, SearchCriteria criteria, List<String> preferred,
-                                List<String> excluded, int page, Map<String, String> parameters,
+                                List<String> excluded, int page, MultiValueMap<String, String> parameters,
                                 boolean includeTagOptions) {
+        String view = TagSearchView.validate(parameters.getFirst("tagView"));
+        String tagQuery = parameters.getFirst("tagQuery");
         var selection = requestedSelection(username, preferred, excluded, parameters);
-        var result = search.search(username, criteria.query(), criteria.categoryId(), selection.preferred(),
-                selection.excluded(), page, includeTagOptions);
+        var result = search.search(username, criteria.query(), criteria.categoryId(), selection, page, includeTagOptions);
         model.addAttribute("productPage", result.page());
         model.addAttribute("searchTags", result.tags());
         model.addAttribute("preferred", result.preferred());
         model.addAttribute("excluded", result.excluded());
         model.addAttribute("selectedQuery", criteria.query());
         model.addAttribute("selectedCategoryId", criteria.categoryId());
+        model.addAttribute("selectedTagView", view);
+        model.addAttribute("selectedTagQuery", tagQuery);
+        if (includeTagOptions) {
+            var carry = new ArrayList<TagSearchView.Parameter>();
+            carry.add(new TagSearchView.Parameter("query", criteria.query()));
+            if (criteria.categoryId() != null) {
+                carry.add(new TagSearchView.Parameter("categoryId", criteria.categoryId().toString()));
+            }
+            if (parameters.containsKey("page")) carry.add(new TagSearchView.Parameter("page", Integer.toString(page)));
+            carry.add(new TagSearchView.Parameter("tagsExplicit", "true"));
+            result.preferred().forEach(key -> carry.add(new TagSearchView.Parameter("preferred", key)));
+            result.excluded().forEach(key -> carry.add(new TagSearchView.Parameter("excluded", key)));
+            model.addAttribute("tagUi", TagSearchView.of(view, tagQuery, "/cart", carry, result.tags()));
+        }
         model.addAttribute("favoriteProductIds", users.getFavoriteIdsForProducts(username,
                 result.page().getContent().stream().map(product -> product.id()).toList()));
     }
 
-    private CartSearchPreferences.Selection requestedSelection(String username, List<String> preferred,
-                                                               List<String> excluded, Map<String, String> parameters) {
-        if (!parameters.containsKey("tagsExplicit") && !parameters.containsKey("preferred")
-                && !parameters.containsKey("excluded")
-                && parameters.keySet().stream().noneMatch(key -> key.startsWith("tag."))) {
+    private TagSearchRequest requestedSelection(String username, List<String> preferred,
+                                                List<String> excluded, MultiValueMap<String, String> parameters) {
+        if (!TagSearchRequest.explicit(parameters)) {
             var saved = preferences.load(username);
-            preferred = saved.preferred();
-            excluded = saved.excluded();
+            return new TagSearchRequest(saved.preferred(), saved.excluded(), List.of());
         }
-        if (parameters.keySet().stream().anyMatch(key -> key.startsWith("tag."))) {
-            preferred = new ArrayList<>();
-            excluded = new ArrayList<>();
-            for (var entry : parameters.entrySet()) {
-                if (!entry.getKey().startsWith("tag.")) continue;
-                TagState state;
-                try {
-                    state = TagState.fromValue(entry.getValue());
-                } catch (IllegalArgumentException exception) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültiger Tag-Zustand.", exception);
-                }
-                switch (state) {
-                    case PREFERRED -> preferred.add(entry.getKey().substring(4));
-                    case EXCLUDED -> excluded.add(entry.getKey().substring(4));
-                    case NEUTRAL -> { }
-                }
-            }
-        }
-        return new CartSearchPreferences.Selection(preferred, excluded);
+        return TagSearchRequest.from(preferred, excluded, parameters);
     }
 
     @PostMapping
     public String applyPreferences(Principal principal,
             @RequestParam(defaultValue = "") String query, @RequestParam(required = false) Long categoryId,
-            @RequestParam Map<String, String> parameters) {
+            @RequestParam MultiValueMap<String, String> parameters) {
+        var tagView = parameters.getFirst("tagView");
+        TagSearchView.validate(tagView);
         var selection = requestedSelection(principal.getName(), List.of(), List.of(), parameters);
-        preferences.save(principal.getName(), selection.preferred(), selection.excluded());
-        return cartRedirect(query, categoryId);
+        preferences.save(principal.getName(), selection);
+        return cartRedirect(query, categoryId, tagView, parameters.getFirst("tagQuery"));
     }
 
     @PostMapping("/preferences/reset")
     public String resetPreferences(Principal principal, @RequestParam(defaultValue = "") String query,
-                                   @RequestParam(required = false) Long categoryId) {
+                                   @RequestParam(required = false) Long categoryId,
+                                   @RequestParam(required = false) String tagView,
+                                   @RequestParam(required = false) String tagQuery) {
+        TagSearchView.validate(tagView);
         preferences.save(principal.getName(), List.of(), List.of());
-        return cartRedirect(query, categoryId);
+        return cartRedirect(query, categoryId, tagView, tagQuery);
     }
 
-    private String cartRedirect(String query, Long categoryId) {
+    private String cartRedirect(String query, Long categoryId, String tagView, String tagQuery) {
         var target = UriComponentsBuilder.fromPath("/cart").queryParam("query", query);
         if (categoryId != null) target.queryParam("categoryId", categoryId);
+        if (tagView != null) target.queryParam("tagView", tagView);
+        if (tagQuery != null && !tagQuery.isBlank()) target.queryParam("tagQuery", tagQuery);
         return "redirect:" + target.build().encode().toUriString();
     }
 

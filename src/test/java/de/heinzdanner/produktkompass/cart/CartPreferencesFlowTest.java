@@ -8,6 +8,7 @@ import de.heinzdanner.produktkompass.user.AppUserService;
 import de.heinzdanner.produktkompass.usertag.UserTagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.util.MultiValueMap;
 
 import java.util.List;
 import java.util.Map;
@@ -31,7 +32,7 @@ class CartPreferencesFlowTest {
         when(offLabels.findAllByNormalizedTagIn(any())).thenReturn(List.of());
         when(personalTags.getTagOptionsForUser("max")).thenReturn(List.of());
         var catalog = new CartTagCatalog(offLabels, mock(de.heinzdanner.produktkompass.product.OffLabelService.class),
-                personalTags);
+                personalTags, mock(CartBrandCompanyTags.class));
         preferences = new CartSearchPreferences(repository, catalog);
         controller = new CartController(mock(CartService.class), search, preferences,
                 mock(AppUserService.class), mock(CategoryService.class), mock(MealieClient.class),
@@ -54,8 +55,8 @@ class CartPreferencesFlowTest {
     @Test
     void formPostSavesWithoutBuildingSearchModelOrQueryingProducts() {
         String redirect = controller.applyPreferences(() -> "max", "Bio Schokolade", 3L,
-                Map.of("tagsExplicit", "true", "tag.label:BIO", "preferred",
-                        "tag.nutrition:C", "excluded", "tag.label:VEGAN", "neutral"));
+                MultiValueMap.fromSingleValue(Map.of("tagsExplicit", "true", "tag.label:BIO", "preferred",
+                        "tag.nutrition:C", "excluded", "tag.label:VEGAN", "neutral")));
 
         assertThat(redirect).isEqualTo("redirect:/cart?query=Bio%20Schokolade&categoryId=3");
         verify(repository).insert(7L, "label:BIO", TagState.PREFERRED);
@@ -69,7 +70,7 @@ class CartPreferencesFlowTest {
                 List.of("content:milk"), List.of("off:en:contains-milk")))
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         assertThatThrownBy(() -> controller.applyPreferences(() -> "max", "", null,
-                Map.of("tag.label:BIO", "invalid")))
+                MultiValueMap.fromSingleValue(Map.of("tag.label:BIO", "invalid"))))
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         verifyNoInteractions(repository, search);
     }

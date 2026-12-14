@@ -9,7 +9,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 import java.time.LocalDateTime;
@@ -27,14 +26,12 @@ public class AccountController {
     private final AppUserRepository users;
     private final RetailerShoppingListService shoppingLists;
     private final CartSearchPreferences preferences;
-    private final CartTagCatalog tagCatalog;
 
     public AccountController(AppUserRepository users, RetailerShoppingListService shoppingLists,
-                             CartSearchPreferences preferences, CartTagCatalog tagCatalog) {
+                             CartSearchPreferences preferences) {
         this.users = users;
         this.shoppingLists = shoppingLists;
         this.preferences = preferences;
-        this.tagCatalog = tagCatalog;
     }
 
     public record PreferenceView(String key, String name, String source) {}
@@ -50,10 +47,9 @@ public class AccountController {
         model.addAttribute("pendingEmail", user.getPendingRecoveryEmail());
         model.addAttribute("shoppingLists", shoppingLists.lists(username));
 
-        var saved = preferences.load(username);
-        Map<String, CartTagCatalog.Tag> available = availableTags(username, saved);
-        model.addAttribute("preferredTags", describe(saved.preferred(), available));
-        model.addAttribute("excludedTags", describe(saved.excluded(), available));
+        var saved = preferences.loadResolved(username);
+        model.addAttribute("preferredTags", describe(saved.selection().preferred(), saved.available()));
+        model.addAttribute("excludedTags", describe(saved.selection().excluded(), saved.available()));
         return "account";
     }
 
@@ -63,20 +59,10 @@ public class AccountController {
         return "redirect:/account?preferencesReset";
     }
 
-    private Map<String, CartTagCatalog.Tag> availableTags(String username, CartSearchPreferences.Selection saved) {
-        try {
-            return tagCatalog.resolve(username, saved.preferred(), saved.excluded(), false).available();
-        } catch (ResponseStatusException exception) {
-            // Stale stored keys must not block the profile page; they are shown by key and can be reset.
-            return tagCatalog.resolve(username, List.of(), List.of(), false).available();
-        }
-    }
-
     private static List<PreferenceView> describe(List<String> keys, Map<String, CartTagCatalog.Tag> available) {
         return keys.stream().map(key -> {
             var tag = available.get(key);
-            return tag == null ? new PreferenceView(key, key, "Unbekannt")
-                    : new PreferenceView(key, tag.name(), tag.source());
+            return new PreferenceView(key, tag.name(), tag.source());
         }).toList();
     }
 }

@@ -5,6 +5,13 @@
     const tagSearch = document.querySelector('.cart-tag-search');
     const chips = [...tagSearch.querySelectorAll('[data-tag-key]')];
     const tagQuery = document.getElementById('cart-tag-query');
+    const viewField = document.querySelector('[data-tag-view-value]');
+    const tagQueryField = document.querySelector('[data-tag-query-value]');
+    const viewNavigation = tagSearch.querySelector('[data-tag-view-navigation]');
+    const viewButtons = [...tagSearch.querySelectorAll('[data-tag-view-switch]')];
+    const tagFilter = tagSearch.querySelector('[data-tag-filter-form]');
+    const limitHint = tagSearch.querySelector('[data-tag-limit-hint]');
+    const limit = Number(tagSearch.querySelector('[data-tag-limit]')?.dataset.tagLimit) || 150;
     const notice = document.querySelector('[data-tag-notice]');
     const searchStatus = document.querySelector('[data-search-status]');
     const reset = document.querySelector('[data-tags-reset]');
@@ -28,28 +35,46 @@
     const states = ['preferred', 'neutral', 'excluded'];
     const normalizeText = text => text.normalize('NFKC').toLocaleLowerCase('de').trim();
     const tagSearchTexts = new Map(chips.map(chip => [chip, normalizeText(chip.dataset.tagSearch)]));
+    const chipsByUsage = [...chips].sort((a, b) => Number(b.dataset.tagProducts) - Number(a.dataset.tagProducts));
 
     function arrange() {
+        const view = viewField?.value ?? 'labels';
         const terms = normalizeText(tagQuery.value).split(/\s+/).filter(Boolean);
+        const available = chipsByUsage.filter(chip => chip.dataset.tagState === 'neutral'
+            && (terms.length === 0 ? chip.dataset.tagOffered !== 'false' : chip.dataset.tagSearchable !== 'false')
+            && (chip.dataset.tagView ?? 'labels') === view);
+        const limited = terms.length === 0 && available.length > limit;
+        const visible = new Set(limited ? available.slice(0, limit)
+            : available.filter(chip => terms.every(term => tagSearchTexts.get(chip).includes(term))));
+        if (limitHint) limitHint.hidden = !limited;
         const counts = { preferred: 0, neutral: 0, excluded: 0 };
         for (const chip of chips) {
             const state = chip.dataset.tagState;
             counts[state]++;
-            chip.querySelector('[data-tag-select]').value = state;
+            const select = chip.querySelector('[data-tag-select]');
+            select.value = state;
             for (const button of chip.querySelectorAll('[data-tag-toggle]')) {
                 button.setAttribute('aria-pressed', String(button.dataset.tagToggle === state));
             }
-            chip.hidden = state === 'neutral' && !terms.every(term => tagSearchTexts.get(chip).includes(term));
+            chip.hidden = state === 'neutral' && !visible.has(chip);
+            select.disabled = chip.hidden;
             tagSearch.querySelector(`[data-tag-zone="${state}"] .tag-zone-chips`).append(chip);
         }
         tagSearch.querySelector('summary').textContent =
             `Tag-Suche · ${counts.preferred} bevorzugt · ${counts.excluded} ausgeschlossen`;
     }
 
+    function applyViewParameters(target) {
+        if (viewField) target.searchParams.set('tagView', viewField.value);
+        if (tagQuery.value.trim()) target.searchParams.set('tagQuery', tagQuery.value);
+        else target.searchParams.delete('tagQuery');
+        return target;
+    }
+
     function url(page = 0) {
         const result = new URL(form.getAttribute('action'), location.href);
         for (const [key, value] of new FormData(form)) {
-            if (guest ? !key.startsWith('tag.') : key === 'categoryId') {
+            if (guest ? key !== '_csrf' && !key.startsWith('tag.') : key === 'categoryId') {
                 result.searchParams.append(key, value);
             }
         }
@@ -61,7 +86,7 @@
             }
         }
         if (page) result.searchParams.set('page', page);
-        return result;
+        return applyViewParameters(result);
     }
 
     async function search(target = url()) {
@@ -159,7 +184,29 @@
         queuePreferenceSave();
         runSearch();
     });
-    tagQuery.addEventListener('input', arrange);
+    tagQuery.addEventListener('input', () => {
+        if (tagQueryField) tagQueryField.value = tagQuery.value;
+        arrange();
+    });
+    if (tagFilter) {
+        tagFilter.querySelector('[data-tag-filter-submit]').hidden = true;
+        tagFilter.addEventListener('submit', event => event.preventDefault());
+    }
+    if (viewNavigation && viewField) {
+        viewNavigation.addEventListener('submit', event => {
+            event.preventDefault();
+            if (!viewButtons.includes(event.submitter)) return;
+            viewField.value = event.submitter.value;
+            for (const button of viewButtons) {
+                if (button === event.submitter) button.setAttribute('aria-current', 'true');
+                else button.removeAttribute('aria-current');
+            }
+            arrange();
+            const current = new URL(location.href);
+            current.searchParams.set('tagView', viewField.value);
+            history.replaceState(null, '', current);
+        });
+    }
     for (const chip of chips) {
         chip.querySelector('[data-tag-fallback]').hidden = true;
         chip.querySelector('[data-tag-toggles]').hidden = false;
@@ -217,11 +264,13 @@
         queuePreferenceSave();
     });
     document.addEventListener('click', async event => {
-        const link = event.target.closest('.cart-results nav a');
+        const link = event.target.closest(guest ? '[data-tag-page-link]' : '.cart-results nav a');
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         if (link) {
             event.preventDefault();
-            runSearch(new URL(link.href));
+            const target = applyViewParameters(new URL(link.href));
+            if (guest) location.assign(target);
+            else runSearch(target);
             return;
         }
         const navigation = event.target.closest('a[href]');

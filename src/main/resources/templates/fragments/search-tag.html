@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html lang="de" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="chip(selection)" class="search-tag" draggable="true"
-     th:attr="data-tag-key=${selection.tag.key},data-tag-state=${selection.state.value()},data-tag-name=${selection.tag.name},data-tag-search=${selection.tag.searchText()}">
+<div th:fragment="chip(selection, concealed)" class="search-tag" draggable="true" th:hidden="${concealed}"
+     th:attr="data-tag-key=${selection.tag.key},data-tag-state=${selection.state.value()},data-tag-name=${selection.tag.name},data-tag-search=${selection.tag.searchText()},data-tag-view=${selection.tag.view()},data-tag-products=${selection.tag.products},data-tag-offered=${selection.tag.offered},data-tag-searchable=${selection.tag.searchable}">
     <span class="search-tag-text">
         <strong th:text="${selection.tag.name}">Bio</strong>
         <small th:if="${!#strings.isEmpty(selection.tag.localSource())}"
                th:text="${selection.tag.localSource()}">Produkt</small>
         <abbr th:if="${selection.tag.fromOpenFoodFacts()}" class="source-badge"
               title="Datenquelle: Open Food Facts">OFF</abbr>
+        <small th:if="${selection.tag.companyHint() != null}" th:text="${selection.tag.companyHint()}">inkl. 3 Tochterunternehmen</small>
     </span>
     <label data-tag-fallback>
         <span class="sr-only" th:text="${'Suchwirkung für ' + selection.tag.name}">Suchwirkung</span>
-        <select form="cart-search-form" th:name="${'tag.' + selection.tag.key}" data-tag-select
+        <select form="cart-search-form" th:name="${'tag.' + selection.tag.key}" data-tag-select th:disabled="${concealed}"
                 th:aria-label="${'Suchwirkung für ' + selection.tag.name}">
             <option value="neutral" th:selected="${selection.state.value() == 'neutral'}">Neutral</option>
             <option value="preferred" th:selected="${selection.state.value() == 'preferred'}">Bevorzugen</option>
@@ -30,5 +31,55 @@
                 title="Bevorzugen · erneut klicken: neutral">+</button>
     </span>
 </div>
+<th:block th:fragment="carryParameters">
+    <input th:each="carried : ${tagUi.parameters}" type="hidden" th:name="${carried.name}" th:value="${carried.value}">
+</th:block>
+<details th:fragment="zones" class="cart-tag-search" open>
+    <summary th:text="${'Tag-Suche · ' + preferred.size() + ' bevorzugt · ' + excluded.size() + ' ausgeschlossen'}">Tag-Suche</summary>
+    <p class="hint">Fehlende Angaben = unbekannt (nicht frei davon). Ein Ausschluss greift nur bei bekannter Zugehörigkeit, auch bei Marken und Unternehmen.</p>
+    <p class="hint" data-tag-notice role="status" aria-live="polite"></p>
+    <div class="tag-zone" data-tag-zone="preferred">
+        <h3>↑ Bevorzugt</h3>
+        <div class="tag-zone-chips">
+            <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'preferred'}">
+                <div th:replace="~{fragments/search-tag :: chip(${selection}, false)}"></div>
+            </th:block>
+        </div>
+    </div>
+    <form class="tag-views" method="get" th:action="@{${tagUi.path}}"
+          aria-label="Ansicht der verfügbaren Tags" data-tag-view-navigation>
+        <th:block th:replace="~{fragments/search-tag :: carryParameters}"></th:block>
+        <input th:if="${!#strings.isEmpty(tagUi.query)}" type="hidden" name="tagQuery" th:value="${tagUi.query}">
+        <button th:each="view : ${tagUi.viewOptions()}" class="link-button" type="submit"
+                name="tagView" th:value="${view.value}" th:text="${view.name}" data-tag-view-switch
+                th:attr="aria-current=${view.value == tagUi.active ? 'true' : null}">Labels</button>
+    </form>
+    <div class="tag-zone" data-tag-zone="neutral" th:attr="data-tag-limit=${tagUi.tagLimit()}">
+        <h3>Verfügbare Tags · Neutral</h3>
+        <form method="get" th:action="@{${tagUi.path}}" data-tag-filter-form>
+            <th:block th:replace="~{fragments/search-tag :: carryParameters}"></th:block>
+            <input type="hidden" name="tagView" th:value="${tagUi.active}">
+            <label for="cart-tag-query">Tags finden …</label>
+            <input id="cart-tag-query" name="tagQuery" type="search" autocomplete="off"
+                   placeholder="Tags finden …" th:value="${tagUi.query}">
+            <button type="submit" class="link-button" data-tag-filter-submit>Tags filtern</button>
+        </form>
+        <p class="hint" data-tag-limit-hint th:hidden="${!tagUi.limited}"
+           th:text="${'Die ' + tagUi.tagLimit() + ' häufigsten Tags werden angezeigt. Über „Tags finden“ sind alle erreichbar.'}"></p>
+        <div id="cart-tag-options" class="tag-zone-chips">
+            <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'neutral'}">
+                <div th:replace="~{fragments/search-tag :: chip(${selection}, ${!tagUi.visibleNeutral.contains(selection.tag.key)})}"></div>
+            </th:block>
+        </div>
+    </div>
+    <div class="tag-zone" data-tag-zone="excluded">
+        <h3>− Ausgeschlossen</h3>
+        <div class="tag-zone-chips">
+            <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'excluded'}">
+                <div th:replace="~{fragments/search-tag :: chip(${selection}, false)}"></div>
+            </th:block>
+        </div>
+    </div>
+</details>
 </body>
 </html>

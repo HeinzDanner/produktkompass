@@ -173,10 +173,27 @@ Serverseitige Darstellung und CSRF-geschützte POST-Formulare unterstützen dies
 Zustände ohne JavaScript.
 
 Die einklappbare **Tag-Suche** unterscheidet bevorzugte, neutrale und ausgeschlossene
-Tags. Produktlabels und gleichbedeutende OFF-Tags werden gemeinsam ausgewertet;
+Tags. In der Einkaufsliste und im Gäste-Katalog gibt es über „Verfügbare Tags“
+die Ansichten **Labels | Marken | Unternehmen** (Standard: Labels).
+Die Ansicht bleibt beim Suchen und Blättern erhalten; ohne JavaScript wechselt
+sie per `tagView=labels|brands|companies` und behält die angewendeten Filter bei.
+„Bevorzugt“ und „Ausgeschlossen“ zeigen alle gewählten Tags unabhängig von der Ansicht.
+Der angemeldete Katalog hat weiterhin keine Tag-Zonen.
+
+Produktlabels und gleichbedeutende OFF-Tags werden gemeinsam ausgewertet;
 weitere OFF-Tags aus dem importierten Tag-Katalog und eigene persönliche Tags
 (einschließlich Markenzuordnungen) bleiben eigenständig. Die Herkunft steht am Chip;
 Open-Food-Facts-Daten sind mit einer kleinen „OFF“-Plakette markiert.
+Redaktionelle und gleichnamige OFF-Marken bilden einen gemeinsamen Tag
+(`brand:<id>`); reine OFF-Marken (`offbrand:<tag>`) werden ab
+`produktkompass.off-labels.min-products` Produkten in der Standardliste angeboten.
+Mit Suchbegriff durchsucht „Tags finden“ auch OFF-Marken und OFF-Labels unter
+dieser Schwelle, mit und ohne JavaScript. Redaktionell ausgeblendete und technische
+Labels bleiben dabei ausgeblendet. Redaktionelle
+Unternehmen (`company:<id>`) schließen alle Ebenen ihrer Tochterunternehmen ein;
+die Chips nennen deren Anzahl, sofern mindestens eines vorhanden ist.
+OFF-`brand_owner` begründet keine Zugehörigkeit.
+Fehlende Angaben sind unbekannt: Ein Ausschluss entfernt nur bekannte Treffer.
 Ausgeschlossene Tags entfernen passende Produkte nur aus den Suchtreffern, niemals
 aus der Einkaufsliste. Jeder erfüllte bevorzugte Tag zählt einmal für die Rangfolge;
 danach entscheidet die Textrelevanz: exakter Produktname (App oder OFF), Name
@@ -186,8 +203,11 @@ Mehrere Suchwörter müssen alle vorkommen, dürfen aber unterschiedliche Felder
 treffen (z. B. „Bio Schokolade“: Bio-Tag und Produktname). Groß-/Kleinschreibung,
 Reihenfolge der Wörter und zusätzliche Leerzeichen verhindern solche Treffer nicht.
 
-„Tags finden …“ filtert ausschließlich die verfügbare Tag-Liste nach Namen,
-Herkunft und bekannten Aliasbegriffen, nicht nach den Texten der Bedienelemente.
+„Tags finden …“ filtert ausschließlich die verfügbaren Tags der aktiven Ansicht
+nach Namen, Herkunft und bekannten Aliasbegriffen, nicht nach Bedienelementen.
+Ohne Eingabe werden bei mehr als 150 neutralen Tags die 150 häufigsten angezeigt;
+in „Labels“ bleiben redaktionelle Standardoptionen und eigene Tags vorn.
+Über „Tags finden …“ sind auch alle zunächst ausgeblendeten Tags erreichbar.
 Zustände werden per −/+-Kapsel am rechten Chiprand oder Drag-and-drop geändert.
 „−“ schließt aus, „+“ bevorzugt; erneutes Anklicken setzt den Zustand auf neutral.
 Die Kapsel ist optisch klein, hat aber eine vergrößerte unsichtbare Klickfläche.
@@ -200,8 +220,9 @@ gespeichert (Migration V22). Beim Öffnen ohne explizite Tag-Auswahl werden die
 gespeicherten Präferenzen geladen, auch nach Abmeldung oder auf anderen Geräten.
 Die Toggles und „Alle Tags zurücksetzen“ aktualisieren ebenfalls die gespeicherte Auswahl.
 Produkte und Tag-Zuordnungen werden dabei nicht verändert. Schreibzugriffe sind
-CSRF-geschützt; persönliche Tags werden auf Besitz geprüft. Gelöschte persönliche
-Tags werden beim Laden ignoriert. Ohne JavaScript speichert „Suchen“ die
+CSRF-geschützt; persönliche Tags werden auf Besitz geprüft. Verwaiste gespeicherte
+Tags werden beim Laden ignoriert und beim nächsten Speichern entfernt. Unbekannte
+Schlüssel in der URL liefern dagegen HTTP 400. Ohne JavaScript speichert „Suchen“ die
 Auswahl ebenfalls; Suchtext und Kategorie bleiben bei Anwendung und Zurücksetzen erhalten.
 Unter „Mein Konto“ `/account` (Abschnitt „Sucheinstellungen“) sind die gespeicherten
 bevorzugten und ausgeschlossenen Tags sichtbar und lassen sich per CSRF-geschütztem

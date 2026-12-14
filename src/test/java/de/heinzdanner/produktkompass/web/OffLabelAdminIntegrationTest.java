@@ -2,6 +2,7 @@ package de.heinzdanner.produktkompass.web;
 
 import de.heinzdanner.produktkompass.audit.AuditLogRepository;
 import de.heinzdanner.produktkompass.cart.CartSearchPreferences;
+import de.heinzdanner.produktkompass.cart.TagSearchView;
 import de.heinzdanner.produktkompass.product.OffLabelService;
 import de.heinzdanner.produktkompass.product.OffLabelVisibility;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsData;
@@ -32,6 +33,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -93,14 +95,34 @@ class OffLabelAdminIntegrationTest {
     }
 
     @Test
-    void tagSelectionOffersVisibleLabelsOnlyForGuestsAndUsers() throws Exception {
+    void tagSelectionIncludesRareSearchCandidatesButNotHiddenOrTechnicalLabels() throws Exception {
         String guest = mvc.perform(get("/products")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String cart = mvc.perform(get("/cart").with(user("max"))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         for (String html : List.of(guest, cart)) {
             assertThat(html).contains(key(COMMON), key(SHOWN))
-                    .doesNotContain(key(RARE), key(TECHNICAL), key(HIDDEN));
+                    .contains(key(RARE))
+                    .doesNotContain(key(TECHNICAL), key(HIDDEN));
+        }
+    }
+
+    @Test
+    void searchFindsRareLabelsWithoutBypassingEditorialOrTechnicalVisibility() throws Exception {
+        for (String path : List.of("/products", "/cart")) {
+            var request = get(path).param("tagView", "labels");
+            if (path.equals("/cart")) request.with(user("max"));
+            var initial = mvc.perform(request).andExpect(status().isOk()).andReturn();
+            var initialUi = (TagSearchView) initial.getModelAndView().getModel().get("tagUi");
+            assertThat(initialUi.visibleNeutral()).doesNotContain("off:" + RARE);
+            var found = mvc.perform(request.param("tagQuery", "offvis rare"))
+                    .andExpect(status().isOk()).andReturn();
+            var searched = (TagSearchView) found.getModelAndView().getModel().get("tagUi");
+            assertThat(searched.visibleNeutral()).containsExactly("off:" + RARE);
+            assertThat(found.getResponse().getContentAsString()).doesNotContain(key(HIDDEN), key(TECHNICAL));
+            var select = get(path).param("tag.off:" + RARE, "excluded");
+            if (path.equals("/cart")) select.with(user("max"));
+            mvc.perform(select).andExpect(status().isOk()).andExpect(model().attribute("excluded", List.of("off:" + RARE)));
         }
     }
 
@@ -108,7 +130,7 @@ class OffLabelAdminIntegrationTest {
     void hiddenLabelsStayResolvableWhenSelectedInUrlOrSaved() throws Exception {
         String guest = mvc.perform(get("/products").param("preferred", "off:" + HIDDEN))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(guest).contains(key(HIDDEN) + " data-tag-state=\"preferred\"").doesNotContain(key(RARE));
+        assertThat(guest).contains(key(HIDDEN) + " data-tag-state=\"preferred\"");
 
         preferences.save("max", List.of("off:" + COMMON), List.of("off:" + RARE));
         created.get(COMMON).setVisibility(OffLabelVisibility.HIDE);

@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,7 +31,24 @@ public class CartTagCatalog {
     static final Set<String> MILK_ALLERGENS = Set.of("en:milk", "de:milch", "fr:lait",
             "milk", "milch", "lait");
 
-    public record Tag(String key, String name, String source, ProductLabel label, String offTag, Long personalId) {
+    public record BrandMatch(Long editorialId, Long offId) {}
+
+    public record Tag(String key, String name, String source, ProductLabel label, String offTag, Long personalId,
+                      BrandMatch brand, Set<Long> companyIds, long products, boolean offered, boolean searchable) {
+        public Tag(String key, String name, String source, ProductLabel label, String offTag, Long personalId) {
+            this(key, name, source, label, offTag, personalId, null, Set.of(), Long.MAX_VALUE, true, true);
+        }
+
+        public String view() {
+            if (brand != null) return "brands";
+            return companyIds.isEmpty() ? "labels" : "companies";
+        }
+
+        public String companyHint() {
+            int children = companyIds.size() - 1;
+            return children <= 0 ? null : "inkl. " + children + " Tochterunternehmen";
+        }
+
         public boolean fromOpenFoodFacts() {
             return source.endsWith("OFF");
         }
@@ -63,15 +81,34 @@ public class CartTagCatalog {
     private final OpenFoodFactsLabelRepository offLabels;
     private final OffLabelService offLabelVisibility;
     private final UserTagService personalTags;
+    private final CartBrandCompanyTags commerce;
 
     public CartTagCatalog(OpenFoodFactsLabelRepository offLabels, OffLabelService offLabelVisibility,
-                          UserTagService personalTags) {
+                          UserTagService personalTags, CartBrandCompanyTags commerce) {
         this.offLabels = offLabels;
         this.offLabelVisibility = offLabelVisibility;
         this.personalTags = personalTags;
+        this.commerce = commerce;
     }
 
     public Resolved resolve(String username, List<String> preferred, List<String> excluded, boolean includeOptions) {
+        return resolve(username, preferred, excluded, List.of(), includeOptions);
+    }
+
+    public Resolved resolve(String username, List<String> preferred, List<String> excluded, List<String> neutral,
+                            boolean includeOptions) {
+        return resolve(username, preferred, excluded, neutral, includeOptions, true);
+    }
+
+    Resolved resolveStored(String username, List<String> preferred, List<String> excluded) {
+        return resolve(username, preferred, excluded, List.of(), false, false);
+    }
+
+    private Resolved resolve(String username, List<String> preferred, List<String> excluded, List<String> neutral,
+                             boolean includeOptions, boolean strict) {
+        Set<String> requested = new LinkedHashSet<>(preferred);
+        requested.addAll(excluded);
+        requested.addAll(neutral);
         Map<String, Tag> available = new LinkedHashMap<>();
         for (ProductLabel label : ProductLabel.values()) {
             available.put("label:" + label.name(), new Tag("label:" + label.name(), label.getDisplayName(),
@@ -89,15 +126,17 @@ public class CartTagCatalog {
             available.put(key, new Tag(key, "Nutri-Score " + grade.name(), "Produkt / OFF", null, raw, null));
             aliases.put("off:" + raw, key);
         }
-        var selectedOffTags = Stream.concat(preferred.stream(), excluded.stream())
+        var selectedOffTags = requested.stream()
                 .filter(key -> key.startsWith("off:")).map(key -> key.substring(4).toLowerCase(Locale.ROOT))
                 .distinct().toList();
         List<OpenFoodFactsLabel> selectedOffLabels = selectedOffTags.isEmpty() ? List.of()
                 : offLabels.findAllByNormalizedTagIn(selectedOffTags);
-        // Options show visible labels only; selected or saved labels stay resolvable even when hidden.
-        var relevantOffLabels = includeOptions
-                ? Stream.concat(offLabelVisibility.visibleLabels().stream(), selectedOffLabels.stream()).distinct().toList()
-                : selectedOffLabels;
+        // Rare labels remain searchable; editorial visibility rules still apply.
+        var offeredOffLabels = includeOptions ? offLabelVisibility.searchableLabelUsage() : List.<OffLabelService.VisibleLabel>of();
+        var labelCounts = new HashMap<Long, Long>();
+        offeredOffLabels.forEach(option -> labelCounts.put(option.label().getId(), option.products()));
+        var relevantOffLabels = Stream.concat(offeredOffLabels.stream().map(OffLabelService.VisibleLabel::label),
+                selectedOffLabels.stream()).distinct().toList();
         for (var label : relevantOffLabels) {
             String raw = label.getCanonicalTag().toLowerCase(Locale.ROOT);
             if (aliases.containsKey("off:" + raw)) continue;
@@ -109,7 +148,10 @@ public class CartTagCatalog {
             } else {
                 String key = "off:" + raw;
                 available.put(key, new Tag(key, OpenFoodFactsTags.labels(raw).getFirst().display(),
-                        "OFF", null, raw, null));
+                        "OFF", null, raw, null, null, Set.of(), labelCounts.getOrDefault(label.getId(), 0L),
+                        labelCounts.containsKey(label.getId()) && label.getVisibility().visible(
+                                labelCounts.get(label.getId()), false, offLabelVisibility.getMinProducts()),
+                        labelCounts.containsKey(label.getId())));
             }
         }
         for (var tag : username == null ? List.<UserTag>of()
@@ -117,27 +159,37 @@ public class CartTagCatalog {
             String key = "personal:" + tag.getId();
             available.put(key, new Tag(key, tag.getName(), "Mein Tag", null, null, tag.getId()));
         }
-        List<String> preferredKeys = normalize(preferred, available, aliases);
-        List<String> excludedKeys = normalize(excluded, available, aliases);
-        if (preferredKeys.stream().anyMatch(excludedKeys::contains)) {
+        commerce.addBrands(available, aliases, requested, includeOptions);
+        commerce.addCompanies(available, requested, includeOptions);
+        List<String> preferredKeys = normalize(preferred, available, aliases, strict);
+        List<String> excludedKeys = normalize(excluded, available, aliases, strict);
+        Set<String> preferredSet = Set.copyOf(preferredKeys);
+        Set<String> excludedSet = Set.copyOf(excludedKeys);
+        var neutralKeys = normalize(neutral, available, aliases, strict);
+        if (strict && (preferredKeys.stream().anyMatch(excludedSet::contains)
+                || neutralKeys.stream().anyMatch(key -> preferredSet.contains(key) || excludedSet.contains(key)))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ein Tag darf nur einen Zustand haben.");
         }
+        if (!strict) preferredKeys = preferredKeys.stream().filter(key -> !excludedSet.contains(key)).toList();
         var options = includeOptions ? available.values().stream()
+                .filter(tag -> tag.searchable() || preferredSet.contains(tag.key()) || excludedSet.contains(tag.key()))
                 .sorted(Comparator.comparing(Tag::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Tag::key))
-                .map(tag -> new SelectedTag(tag, preferredKeys.contains(tag.key()) ? TagState.PREFERRED
-                        : excludedKeys.contains(tag.key()) ? TagState.EXCLUDED : TagState.NEUTRAL)).toList()
+                .map(tag -> new SelectedTag(tag, preferredSet.contains(tag.key()) ? TagState.PREFERRED
+                        : excludedSet.contains(tag.key()) ? TagState.EXCLUDED : TagState.NEUTRAL)).toList()
                 : List.<SelectedTag>of();
         return new Resolved(Map.copyOf(available),
                 new CartSearchPreferences.Selection(preferredKeys, excludedKeys), options);
     }
 
-    private List<String> normalize(List<String> keys, Map<String, Tag> available, Map<String, String> aliases) {
+    private List<String> normalize(List<String> keys, Map<String, Tag> available, Map<String, String> aliases,
+                                   boolean strict) {
         Set<String> normalized = new LinkedHashSet<>();
         for (String key : keys) {
-            if (key.startsWith("off:")) key = key.toLowerCase(Locale.ROOT);
+            if (key.startsWith("off:") || key.startsWith("offbrand:")) key = key.toLowerCase(Locale.ROOT);
             String canonical = aliases.getOrDefault(key, key);
             if (!available.containsKey(canonical)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unbekannter oder nicht eigener Tag.");
+                if (strict) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unbekannter oder nicht eigener Tag.");
+                continue;
             }
             normalized.add(canonical);
         }

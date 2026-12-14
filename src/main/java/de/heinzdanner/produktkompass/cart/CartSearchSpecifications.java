@@ -4,8 +4,12 @@ import de.heinzdanner.produktkompass.openfoodfacts.OpenFoodFactsTags;
 import de.heinzdanner.produktkompass.product.NutritionGrade;
 import de.heinzdanner.produktkompass.product.Product;
 import de.heinzdanner.produktkompass.product.ProductSearch;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
@@ -52,33 +56,51 @@ public final class CartSearchSpecifications {
             // EXISTS remains two-valued when negated, even without OFF data.
             var subquery = query.subquery(Long.class);
             var candidate = subquery.from(Product.class);
-            var off = candidate.join("openFoodFactsData", JoinType.LEFT);
-            var alternatives = new ArrayList<jakarta.persistence.criteria.Predicate>();
-            if (tag.label() != null) {
-                alternatives.add(builder.isMember(tag.label(), candidate.get("labels")));
-                for (String raw : OpenFoodFactsTags.equivalentLabelTags(tag.label())) {
-                    alternatives.add(ProductSearch.containsTag(builder, off.get("labelTags"), raw));
+            var alternatives = new ArrayList<Predicate>();
+            if (tag.brand() != null) {
+                if (tag.brand().editorialId() != null) {
+                    alternatives.add(builder.equal(candidate.get("brand").get("id"), tag.brand().editorialId()));
                 }
-            } else if (tag.key().equals("content:milk")) {
-                for (String raw : CartTagCatalog.MILK_LABELS) {
-                    alternatives.add(ProductSearch.containsTag(builder, off.get("labelTags"), raw));
+                if (tag.brand().offId() != null) {
+                    var off = candidate.join("openFoodFactsData", JoinType.LEFT);
+                    var brand = off.join("catalogBrands", JoinType.LEFT);
+                    alternatives.add(builder.equal(brand.get("id"), tag.brand().offId()));
                 }
-                for (String field : List.of("allergenTags", "traceTags", "allergens", "traces")) {
-                    for (String raw : CartTagCatalog.MILK_ALLERGENS) {
-                        alternatives.add(ProductSearch.containsTag(builder, off.get(field), raw));
-                    }
-                }
+            } else if (!tag.companyIds().isEmpty()) {
+                alternatives.add(candidate.get("company").get("id").in(tag.companyIds()));
             } else {
-                alternatives.add(ProductSearch.containsTag(builder, off.get("labelTags"), tag.offTag()));
-                if (tag.key().startsWith("nutrition:")) {
-                    String grade = tag.key().substring("nutrition:".length());
-                    alternatives.add(builder.equal(candidate.get("nutritionGrade"), NutritionGrade.valueOf(grade)));
-                    alternatives.add(builder.equal(builder.upper(builder.trim(off.get("nutritionGrade"))), grade));
-                }
+                var off = candidate.join("openFoodFactsData", JoinType.LEFT);
+                addLabelMatches(tag, candidate, off, builder, alternatives);
             }
             subquery.select(candidate.get("id")).where(builder.equal(candidate.get("id"), root.get("id")),
-                    builder.or(alternatives.toArray(jakarta.persistence.criteria.Predicate[]::new)));
+                    builder.or(alternatives.toArray(Predicate[]::new)));
             return builder.exists(subquery);
         };
+    }
+
+    private static void addLabelMatches(CartTagCatalog.Tag tag, Root<Product> candidate, Path<?> off,
+                                        CriteriaBuilder builder, List<Predicate> alternatives) {
+        if (tag.label() != null) {
+            alternatives.add(builder.isMember(tag.label(), candidate.get("labels")));
+            for (String raw : OpenFoodFactsTags.equivalentLabelTags(tag.label())) {
+                alternatives.add(ProductSearch.containsTag(builder, off.get("labelTags"), raw));
+            }
+        } else if (tag.key().equals("content:milk")) {
+            for (String raw : CartTagCatalog.MILK_LABELS) {
+                alternatives.add(ProductSearch.containsTag(builder, off.get("labelTags"), raw));
+            }
+            for (String field : List.of("allergenTags", "traceTags", "allergens", "traces")) {
+                for (String raw : CartTagCatalog.MILK_ALLERGENS) {
+                    alternatives.add(ProductSearch.containsTag(builder, off.get(field), raw));
+                }
+            }
+        } else {
+            alternatives.add(ProductSearch.containsTag(builder, off.get("labelTags"), tag.offTag()));
+            if (tag.key().startsWith("nutrition:")) {
+                String grade = tag.key().substring("nutrition:".length());
+                alternatives.add(builder.equal(candidate.get("nutritionGrade"), NutritionGrade.valueOf(grade)));
+                alternatives.add(builder.equal(builder.upper(builder.trim(off.get("nutritionGrade"))), grade));
+            }
+        }
     }
 }

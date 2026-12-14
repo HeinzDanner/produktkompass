@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../../main/resources/static/js/cart-search.js'), 'utf8');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function harness({ withChip = false, guest = false, formEntries = [] } = {}) {
+function harness({ withChip = false, guest = false, formEntries = [], extraChips = [], tagLimit = 150 } = {}) {
     const listeners = new Map();
     const node = () => ({
         dataset: new Proxy({}, {
@@ -33,22 +33,41 @@ function harness({ withChip = false, guest = false, formEntries = [] } = {}) {
         getAttribute: () => guest ? '/products' : '/cart'
     });
     const reset = node();
-    const select = node();
-    const fallback = node();
-    const toggles = node();
-    toggles.hidden = true;
-    const preferred = Object.assign(node(), { dataset: { tagToggle: 'preferred' } });
-    const excluded = Object.assign(node(), { dataset: { tagToggle: 'excluded' } });
-    const chip = Object.assign(node(), {
-        dataset: { tagKey: 'label:BIO', tagState: 'neutral', tagSearch: 'Bio Produkt', tagName: 'Bio' },
-        querySelector: selector => ({
-            '[data-tag-select]': select, '[data-tag-fallback]': fallback, '[data-tag-toggles]': toggles
-        })[selector],
-        querySelectorAll: selector => selector === '[data-tag-toggle]' ? [preferred, excluded] : []
-    });
+    function makeChip(dataset) {
+        const select = node();
+        const fallback = node();
+        const toggles = Object.assign(node(), { hidden: true });
+        const preferred = Object.assign(node(), { dataset: { tagToggle: 'preferred' } });
+        const excluded = Object.assign(node(), { dataset: { tagToggle: 'excluded' } });
+        const chip = Object.assign(node(), {
+            dataset: { tagState: 'neutral', tagProducts: '0', ...dataset },
+            querySelector: selector => ({
+                '[data-tag-select]': select, '[data-tag-fallback]': fallback, '[data-tag-toggles]': toggles
+            })[selector],
+            querySelectorAll: selector => selector === '[data-tag-toggle]' ? [preferred, excluded] : []
+        });
+        return { chip, select, fallback, toggles, preferred, excluded };
+    }
+    const first = makeChip({ tagKey: 'label:BIO', tagView: 'labels', tagSearch: 'Bio Produkt', tagName: 'Bio' });
+    const extras = extraChips.map(makeChip);
+    const chips = [...(withChip ? [first] : []), ...extras].map(item => item.chip);
+    const viewField = Object.assign(node(), { value: 'labels' });
+    const tagQueryField = node();
+    const viewNavigation = node();
+    const viewButtons = ['labels', 'brands', 'companies'].map(value => Object.assign(node(), { value }));
+    viewButtons[0].setAttribute('aria-current', 'true');
+    const filterButton = node();
+    const filterForm = Object.assign(node(), { querySelector: () => filterButton });
+    const limitHint = node();
+    const matchLimit = Object.assign(node(), { dataset: { tagLimit: String(tagLimit) } });
     const tagSearch = Object.assign(node(), {
-        querySelector: () => ({ ...node(), append() {} }),
-        querySelectorAll: selector => selector === '[data-tag-key]' && withChip ? [chip] : []
+        querySelector: selector => ({
+            '[data-tag-view-navigation]': viewNavigation, '[data-tag-filter-form]': filterForm,
+            '[data-tag-limit-hint]': limitHint, '[data-tag-limit]': matchLimit
+        })[selector] ?? { ...node(), append() {} },
+        querySelectorAll: selector => ({
+            '[data-tag-key]': chips, '[data-tag-view-switch]': viewButtons
+        })[selector] ?? []
     });
     const query = node();
     const tagQuery = node();
@@ -92,6 +111,8 @@ function harness({ withChip = false, guest = false, formEntries = [] } = {}) {
         '[data-cart-actions]': actions,
         '[data-cart-summary]': summary,
         '[data-tag-preferences]': preferenceForm,
+        '[data-tag-view-value]': viewField,
+        '[data-tag-query-value]': tagQueryField,
         '.cart-results': node()
     };
     const document = {
@@ -108,6 +129,7 @@ function harness({ withChip = false, guest = false, formEntries = [] } = {}) {
     const location = { href: `http://localhost/${guest ? 'products' : 'cart'}`, origin: 'http://localhost', assign(url) { this.assigned = url; } };
     const context = {
         document, location, URL, URLSearchParams, Promise, AbortController,
+        history: { replaceState(_state, _unused, url) { location.href = url.href; } },
         CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
         FormData: class { [Symbol.iterator]() { return formEntries[Symbol.iterator](); } },
         sessionStorage: { getItem: () => null, setItem() {} },
@@ -118,8 +140,9 @@ function harness({ withChip = false, guest = false, formEntries = [] } = {}) {
         }
     };
     vm.runInNewContext(script, context);
-    return { reset, notice, requests, bodies, urls, location, form, chip, select, fallback, toggles,
-        preferred, excluded, tagQuery, click: listeners.get('click'), list, empty, actions, summary,
+    return { reset, notice, requests, bodies, urls, location, form, ...first, extras, viewButtons, limitHint,
+        tagQuery, click: listeners.get('click'), list, empty, actions, summary,
+        switchView: index => viewNavigation.submit({ submitter: viewButtons[index], preventDefault() {} }),
         cartChanged: items => listeners.get('cart:changed')({ detail: { items } }) };
 }
 
@@ -233,6 +256,75 @@ test('guest search preserves category and other catalog filters', () => {
     h.form.submit({ preventDefault() {} });
     assert.equal(h.location.assigned.searchParams.get('categoryId'), '7');
     assert.equal(h.location.assigned.searchParams.get('size'), '12');
+});
+
+test('switches views without loading results, keeps chosen chips and limits tag filtering to the active view', () => {
+    const h = harness({ withChip: true, guest: true, tagLimit: 1, formEntries: [['categoryId', '7']], extraChips: [
+        { tagKey: 'offbrand:fiction', tagView: 'brands', tagSearch: 'Fiction brand', tagProducts: '3' },
+        { tagKey: 'brand:42', tagView: 'brands', tagSearch: 'Frequent brand', tagProducts: '8' },
+        { tagKey: 'company:1', tagView: 'companies', tagSearch: 'Fiction company', tagState: 'excluded' },
+        { tagKey: 'company:2', tagView: 'companies', tagSearch: 'Fiction group' }
+    ] });
+    h.preferred.click();
+    assert.equal(h.extras[0].chip.hidden, true);
+    assert.equal(h.extras[2].chip.hidden, false);
+    h.switchView(1);
+    assert.equal(h.viewButtons[1].attributes['aria-current'], 'true');
+    assert.equal(h.viewButtons[0].attributes['aria-current'], undefined);
+    assert.equal(h.limitHint.hidden, false);
+    assert.equal(h.extras[0].chip.hidden, true);
+    assert.equal(h.extras[1].chip.hidden, false);
+    assert.equal(h.extras[3].chip.hidden, true);
+    assert.equal(h.chip.hidden, false);
+    assert.equal(h.location.assigned, undefined);
+    assert.equal(h.requests.length, 0);
+
+    h.tagQuery.value = 'fiction';
+    h.tagQuery.input();
+    assert.equal(h.limitHint.hidden, true);
+    assert.equal(h.extras[0].chip.hidden, false);
+    assert.equal(h.extras[1].chip.hidden, true);
+    assert.equal(h.extras[3].chip.hidden, true);
+    h.switchView(2);
+    assert.equal(h.extras[0].chip.hidden, true);
+    assert.equal(h.extras[2].chip.hidden, false);
+    assert.equal(h.extras[3].chip.hidden, false);
+    assert.equal(h.chip.hidden, false);
+    h.form.submit({ preventDefault() {} });
+    assert.equal(h.location.assigned.searchParams.get('tagView'), 'companies');
+    assert.equal(h.location.assigned.searchParams.get('tagQuery'), 'fiction');
+    assert.equal(h.location.assigned.searchParams.get('preferred'), 'label:BIO');
+    assert.equal(h.location.assigned.searchParams.get('excluded'), 'company:1');
+    assert.equal(h.location.assigned.searchParams.get('categoryId'), '7');
+});
+
+test('tag search reveals rare OFF brands and labels but not editorially hidden tags', () => {
+    const h = harness({ guest: true, extraChips: [
+        { tagKey: 'offbrand:rare', tagView: 'brands', tagSearch: 'Rare brand', tagProducts: '1', tagOffered: 'false' },
+        { tagKey: 'off:xx:rare', tagView: 'labels', tagSearch: 'Rare label', tagProducts: '1', tagOffered: 'false' },
+        { tagKey: 'off:xx:hidden', tagView: 'labels', tagSearch: 'Rare hidden', tagOffered: 'false', tagSearchable: 'false' }
+    ] });
+    h.switchView(1);
+    assert.equal(h.extras[0].chip.hidden, true);
+    assert.equal(h.extras[0].select.disabled, true);
+    h.tagQuery.value = 'rare';
+    h.tagQuery.input();
+    assert.equal(h.extras[0].chip.hidden, false);
+    assert.equal(h.extras[0].select.disabled, false);
+    h.extras[0].preferred.click();
+    h.tagQuery.value = '';
+    h.tagQuery.input();
+    assert.equal(h.extras[0].chip.hidden, false);
+    h.switchView(0);
+    assert.equal(h.extras[1].chip.hidden, true);
+    h.tagQuery.value = 'rare';
+    h.tagQuery.input();
+    assert.equal(h.extras[1].chip.hidden, false);
+    assert.equal(h.extras[2].chip.hidden, true);
+    h.extras[1].excluded.click();
+    h.form.submit({ preventDefault() {} });
+    assert.equal(h.location.assigned.searchParams.get('preferred'), 'offbrand:rare');
+    assert.equal(h.location.assigned.searchParams.get('excluded'), 'off:xx:rare');
 });
 
 test('cart changes update row titles, product counts, empty guidance and actions', () => {

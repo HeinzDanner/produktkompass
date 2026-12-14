@@ -170,12 +170,14 @@ die Zeile inzwischen geändert: Sie wird übersprungen, und es erscheint
 Jede übernommene Änderung landet im Audit-Log. Unvollständige Zeilen, unbekannte
 IDs und ungültige Werte liefern HTTP 400.
 
-**OFF-Labels:** Die Tag-Suche (Katalog für Gäste und Angemeldete, Einkaufsliste)
+**OFF-Labels:** Die Tag-Suche (Gäste-Katalog und Einkaufsliste)
 bietet nur sichtbare OFF-Labels an. Migration V35 ergänzt
 `off_labels.visibility` (`AUTO`, `SHOW`, `HIDE`; Standard `AUTO`).
 `AUTO` zeigt ein Label, wenn es bei mindestens
 `produktkompass.off-labels.min-products` Produkten (Standard 3) vorkommt und nicht
-technisch ist. „Immer zeigen“ (`SHOW`) und „Immer ausblenden“ (`HIDE`)
+technisch ist. Die Produktschwelle gilt nur ohne Eingabe in „Tags finden“;
+die Suche erreicht auch seltenere Labels. Technische Labels bleiben ausgeblendet.
+„Immer zeigen“ (`SHOW`) und „Immer ausblenden“ (`HIDE`)
 übersteuern die Automatik. Technische Labels erkennt `TechnicalOffLabels` mit
 einfachen String-Prüfungen (keine regulären Ausdrücke): Recycling-Codes wie
 `01-pet`/`05 PP`, Materialkürzel, Grüner Punkt/Point Vert/Triman, Gelber Sack,
@@ -188,10 +190,15 @@ Bereits gespeicherte oder in der URL gewählte Labels bleiben auflösbar und
 werden weiter als gewählt angezeigt, auch wenn sie inzwischen ausgeblendet sind.
 
 Die Produktanzahl entsteht über eine gruppierte COUNT-Abfrage auf
-`product_off_labels`, ohne Produkte zu laden. Sie läuft bei jedem Katalogaufruf
+`product_off_labels`, ohne Produkte zu laden. Sie läuft beim Laden der Tag-Optionen
 (auch für Gäste). Bei der aktuellen Katalogröße ist das unkritisch; wächst der
 Katalog deutlich, wäre ein kleiner Cache sinnvoll, der bei OFF-Import und bei
 Änderung der Sichtbarkeit verworfen wird.
+
+**Marken und Unternehmen:** Gleichnamige redaktionelle und OFF-Marken werden in
+der Tag-Suche gemeinsam ausgewertet, ohne die Zuordnungen der Redaktion zu ändern.
+Unternehmens-Tags berücksichtigen die redaktionelle Hierarchie über alle Ebenen;
+`brand_owner` erzeugt keine Unternehmenszuordnung.
 
 **OFF-Kategorien:** Spalten OFF-Begriff, Anzahl Produkte und Katalogkategorie.
 Sortierung nach Name oder nach Anzahl Produkte (`sort=PRODUCTS`), damit häufige

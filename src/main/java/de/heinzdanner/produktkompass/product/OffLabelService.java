@@ -80,10 +80,26 @@ public class OffLabelService {
 
     /** OFF labels the tag search offers as separate options (labels offered under an app tag are not filtered here). */
     public List<OpenFoodFactsLabel> visibleLabels() {
+        return visibleLabelUsage().stream().map(VisibleLabel::label).toList();
+    }
+
+    public record VisibleLabel(OpenFoodFactsLabel label, long products) {}
+
+    public List<VisibleLabel> visibleLabelUsage() {
+        return labelUsage(false);
+    }
+
+    public List<VisibleLabel> searchableLabelUsage() {
+        return labelUsage(true);
+    }
+
+    private List<VisibleLabel> labelUsage(boolean searching) {
         Map<Long, Long> counts = counts();
         return labels.findAll().stream()
-                .filter(label -> label.getVisibility().visible(counts.getOrDefault(label.getId(), 0L),
-                        TechnicalOffLabels.isTechnical(label.getCanonicalTag()), minProducts))
+                .map(label -> new VisibleLabel(label, counts.getOrDefault(label.getId(), 0L)))
+                .filter(option -> option.label().getVisibility().visible(option.products(),
+                        TechnicalOffLabels.isTechnical(option.label().getCanonicalTag()),
+                        searching ? Math.min(1, minProducts) : minProducts))
                 .toList();
     }
 

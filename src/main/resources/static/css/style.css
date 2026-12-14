@@ -591,6 +591,18 @@ a.chip:focus-visible {
     display: none;
 }
 
+.tag-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin: .75rem 0 .25rem;
+}
+
+.tag-views [aria-current="true"] {
+    font-weight: bold;
+    text-decoration: underline;
+}
+
 .tag-zone {
     margin-top: 0.75rem;
     padding: 0.75rem;
