@@ -131,7 +131,7 @@ class MasterDataPaginationTest {
                     "<label for=\"masterQuery\"", "aria-current=\"page\"", "000 lookup 24",
                     "href=\"/admin/" + key + "?query=000%20lookup&amp;page=0\">Zurück</a>",
                     "Seite 2 von 2")
-                    .doesNotContain("<details class=\"admin-create\" open", "000 lookup 00<");
+                    .doesNotContain("<details class=\"admin-create\" open", "<strong>000 lookup 00<");
             mvc.perform(get("/admin/" + key).with(user("admin").roles("ADMIN")).param("page", "-1"))
                     .andExpect(status().isBadRequest());
             mvc.perform(get("/admin/" + key).with(user("admin").roles("ADMIN")).param("page", "wrong"))

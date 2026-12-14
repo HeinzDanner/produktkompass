@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -22,6 +23,12 @@ class BrandServiceTest {
 
     @Mock
     private AuditLogService auditLogService;
+
+    @Mock
+    private CompanyRepository companyRepository;
+
+    @Mock
+    private OffBrandAutoMapper autoMapper;
 
     @InjectMocks
     private BrandService brandService;
@@ -52,5 +59,6 @@ class BrandServiceTest {
         assertThat(result).isPresent();
         assertThat(result.get().getName()).isEqualTo("Neu");
         assertThat(result.get().getDescription()).isEqualTo("Neu");
+        verifyNoInteractions(autoMapper);
     }
 }

@@ -142,7 +142,9 @@ typisiert geprüft und Suchtexte mit `UriComponentsBuilder` kodiert.
 Löschen steht nur auf den Bearbeiten-Seiten und benötigt wie beim Produkt die
 Pflicht-Checkbox „Ja, endgültig löschen“. Zugeordnete Produkte blockieren das
 Löschen: Die Fehlermeldung nennt die Anzahl und verlinkt die exakt gefilterte
-Produktliste. Marken mit Nutzer-Tags, Unternehmen mit Tochterunternehmen,
+Produktliste. Marken mit Nutzer-Tags oder zugeordneten OFF-Marken (Link auf
+`/admin/off-brands?brandId=…`), Unternehmen mit Tochterunternehmen oder Marken
+(Link auf die Markenliste),
 Kategorien mit Unterkategorien oder OFF-Zuordnungen und Quellen mit
 redaktionellen Bewertungen sind ebenfalls geschützt.
 Bei OFF-Zuordnungen führt der Hinweis zu `/admin/category-mappings`.
@@ -195,10 +197,26 @@ Die Produktanzahl entsteht über eine gruppierte COUNT-Abfrage auf
 Katalog deutlich, wäre ein kleiner Cache sinnvoll, der bei OFF-Import und bei
 Änderung der Sichtbarkeit verworfen wird.
 
-**Marken und Unternehmen:** Gleichnamige redaktionelle und OFF-Marken werden in
-der Tag-Suche gemeinsam ausgewertet, ohne die Zuordnungen der Redaktion zu ändern.
-Unternehmens-Tags berücksichtigen die redaktionelle Hierarchie über alle Ebenen;
+**Marken und Unternehmen:** Marken haben optional ein Unternehmen (Auswahl im
+Marken-Editor, Spalte in der Markenliste). Die Tag-Suche folgt der Kette
+OFF-Marke → Marke → Unternehmen → Mutterunternehmen über alle Ebenen.
 `brand_owner` erzeugt keine Unternehmenszuordnung.
+
+**OFF-Marken:** `/admin/off-brands` (Unternavigation „OFF-Marken“) zeigt
+OFF-Marke, OFF-Tag, Anzahl Produkte, Marke („Nicht zugeordnet“) und Herkunft
+(manuell/automatisch). Filter: alle, nicht zugeordnet, zugeordnet, automatisch;
+Sortierung nach Anzahl Produkte (Standard) oder Name; zusätzlich `brandId` und
+`minProducts` als GET-Filter. Eine manuelle Änderung setzt die Herkunft auf
+„manuell“, auch beim Aufheben einer Zuordnung; automatische Zuordnungen
+überschreiben manuelle Entscheidungen nie. „Neue Marke anlegen“ öffnet das
+Anlegen-Formular unter `/admin/brands?create=true`. Beim Anlegen einer Marke
+werden noch nie zugeordnete OFF-Marken mit exakt gleichem normalisierten Namen
+automatisch zugeordnet, wenn genau eine redaktionelle Marke so heißt; die Meldung
+„n OFF-Marken automatisch zugeordnet“ verlinkt die Zuordnungen. Umbenennen ändert
+keine Zuordnung. Die Übersicht `/admin` zeigt „Nicht zugeordnete OFF-Marken (ab
+n Produkten)“ mit Link auf den passenden Filter. Wächst die Zahl redaktioneller
+Marken stark (Richtwert über 100), sollte die Auswahl pro Zeile durch eine Suche
+ersetzt werden.
 
 **OFF-Kategorien:** Spalten OFF-Begriff, Anzahl Produkte und Katalogkategorie.
 Sortierung nach Name oder nach Anzahl Produkte (`sort=PRODUCTS`), damit häufige

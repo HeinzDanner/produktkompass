@@ -4,6 +4,7 @@ import de.heinzdanner.produktkompass.product.OpenFoodFactsData;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsDataRepository;
 import de.heinzdanner.produktkompass.product.Product;
 import de.heinzdanner.produktkompass.product.ProductRepository;
+import de.heinzdanner.produktkompass.product.OffBrandAutoMapper;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsBrand;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsBrandRepository;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabel;
@@ -28,15 +29,18 @@ public class OpenFoodFactsImportBatchService {
     private final ProductRepository productRepository;
     private final OpenFoodFactsLabelRepository labelRepository;
     private final OpenFoodFactsBrandRepository brandRepository;
+    private final OffBrandAutoMapper autoMapper;
 
     public OpenFoodFactsImportBatchService(OpenFoodFactsDataRepository dataRepository,
                                            ProductRepository productRepository,
                                            OpenFoodFactsLabelRepository labelRepository,
-                                           OpenFoodFactsBrandRepository brandRepository) {
+                                           OpenFoodFactsBrandRepository brandRepository,
+                                           OffBrandAutoMapper autoMapper) {
         this.dataRepository = dataRepository;
         this.productRepository = productRepository;
         this.labelRepository = labelRepository;
         this.brandRepository = brandRepository;
+        this.autoMapper = autoMapper;
     }
 
     @Transactional
@@ -86,17 +90,21 @@ public class OpenFoodFactsImportBatchService {
         productEntries.forEach(brandEntries -> brandEntries.forEach(entry -> entries.merge(entry.tag(), entry,
                 (first, next) -> first.fromBrands() ? first : next)));
         Map<String, OpenFoodFactsBrand> catalog = new HashMap<>();
+        List<OpenFoodFactsBrand> created = new ArrayList<>();
         if (!entries.isEmpty()) {
             brandRepository.findAllByCanonicalTagIn(entries.keySet())
                     .forEach(brand -> catalog.put(brand.getCanonicalTag(), brand));
             entries.forEach((tag, entry) -> {
                 var existing = catalog.get(tag);
                 if (existing == null) {
-                    catalog.put(tag, brandRepository.save(new OpenFoodFactsBrand(tag, entry.displayName())));
+                    var brand = brandRepository.save(new OpenFoodFactsBrand(tag, entry.displayName()));
+                    catalog.put(tag, brand);
+                    created.add(brand);
                 } else if (entry.fromBrands()) {
                     existing.setDisplayName(entry.displayName());
                 }
             });
+            autoMapper.mapNew(created);
         }
         for (int i = 0; i < data.size(); i++) {
             Set<OpenFoodFactsBrand> brands = new LinkedHashSet<>();

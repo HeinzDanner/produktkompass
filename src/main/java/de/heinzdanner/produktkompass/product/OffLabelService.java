@@ -6,8 +6,6 @@ import de.heinzdanner.produktkompass.openfoodfacts.TechnicalOffLabels;
 import de.heinzdanner.produktkompass.product.dto.OffLabelProductCount;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,7 +115,6 @@ public class OffLabelService {
 
     /** Filtering happens in memory because "technical" is a code rule; the label table is small. */
     public Page<LabelStatus> page(String query, Filter filter, int page) {
-        MasterDataPaging.request(page, PAGE_SIZE, "canonicalTag");
         String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         Predicate<LabelStatus> matchesFilter = switch (filter == null ? Filter.ALL : filter) {
             case ALL -> status -> true;
@@ -129,11 +126,7 @@ public class OffLabelService {
                 .filter(status -> needle.isEmpty() || status.tag().toLowerCase(Locale.ROOT).contains(needle)
                         || status.displayName().toLowerCase(Locale.ROOT).contains(needle))
                 .toList();
-        int lastPage = Math.max(0, (matching.size() - 1) / PAGE_SIZE);
-        int number = Math.min(page, lastPage);
-        int from = Math.min(matching.size(), number * PAGE_SIZE);
-        int to = Math.min(matching.size(), from + PAGE_SIZE);
-        return new PageImpl<>(matching.subList(from, to), PageRequest.of(number, PAGE_SIZE), matching.size());
+        return MasterDataPaging.slice(matching, page, PAGE_SIZE);
     }
 
     /**

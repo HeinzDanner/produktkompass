@@ -2,6 +2,11 @@ package de.heinzdanner.produktkompass.product;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -19,6 +24,14 @@ public class OpenFoodFactsBrand {
 
     @Column(name = "display_name", nullable = false, columnDefinition = "TEXT")
     private String displayName;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "brand_id")
+    private Brand brand;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mapping_source", length = 10)
+    private OffBrandMappingSource mappingSource;
 
     protected OpenFoodFactsBrand() {}
 
@@ -41,5 +54,19 @@ public class OpenFoodFactsBrand {
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+    }
+
+    public Brand getBrand() {
+        return brand;
+    }
+
+    public OffBrandMappingSource getMappingSource() {
+        return mappingSource;
+    }
+
+    public void assignBrand(Brand brand, OffBrandMappingSource source) {
+        this.brand = brand;
+        // MANUAL without a brand records a deliberate "not mapped" decision that auto-mapping keeps.
+        this.mappingSource = source;
     }
 }

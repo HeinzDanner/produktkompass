@@ -28,10 +28,18 @@ export function bindPagedPicker({
         } finally {
             loading = false;
             search.disabled = false;
-            previous.disabled = page <= 0;
-            next.disabled = page + 1 >= totalPages;
+            updatePaging();
         }
     }
+
+    // Paging buttons stay hidden until a result has more than one page.
+    function updatePaging() {
+        previous.hidden = next.hidden = totalPages <= 1;
+        previous.disabled = page <= 0;
+        next.disabled = page + 1 >= totalPages;
+    }
+
+    updatePaging();
 
     const searchFirstPage = () => { void load(0, input.value.trim()); };
     search.addEventListener("click", searchFirstPage);

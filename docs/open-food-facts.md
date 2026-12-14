@@ -287,15 +287,29 @@ der aktuellen Markenfelder; fehlende Spalten bleiben unverändert, explizit leer
 Felder werden geleert. Produktzahlen und Tag-Treffer verwenden die
 Zuordnungstabelle statt der Rohfelder.
 
-Gleichnamige redaktionelle Marken decken zusätzlich ihre OFF-Treffer ab. Reine
+V38 ergänzt `brands.company_id` sowie `off_brands.brand_id` und
+`off_brands.mapping_source` (`MANUAL`, `AUTO` oder leer). V39 ordnet jede OFF-Marke,
+deren normalisierter Name genau einer redaktionellen Marke entspricht, automatisch
+zu (`AUTO`); mehrdeutige Namen und bestehende Entscheidungen bleiben unverändert.
+Die Tag-Suche nutzt danach nur noch die gespeicherte Zuordnung, keinen impliziten
+Namensabgleich. Der Import ordnet neu angelegte OFF-Marken mit exakt gleichem
+normalisierten Namen ebenso automatisch zu (Audit `AUTO_MAP`) und überschreibt
+bestehende Zuordnungen nie. Beim Anlegen einer redaktionellen Marke werden
+bestehende, noch nie zugeordnete gleichnamige OFF-Marken zugeordnet; beim
+Umbenennen ändert sich nichts. Gepflegt wird die Zuordnung unter
+`/admin/off-brands` (siehe `docs/katalog-und-redaktion.md`).
+
+Zugeordnete OFF-Marken zählen zur redaktionellen Marke (Quelle „Redaktion / OFF“)
+und erscheinen nicht mehr als eigener Chip. Nicht zugeordnete
 OFF-Marken werden in der Standardliste ab `produktkompass.off-labels.min-products`
 Produkten angeboten (Standard 3). „Tags finden“ durchsucht bei einer Eingabe auch
 OFF-Marken und OFF-Labels unter der Schwelle; redaktionelle Sichtbarkeitsregeln
 und der Ausschluss technischer Labels gelten weiterhin. Das funktioniert
 gleichermaßen mit und ohne JavaScript.
 Bereits gewählte OFF-Marken unter der Schwelle bleiben nutzbar,
-solange noch ein Produkt zugeordnet ist. Die redaktionellen Marken- und
-Unternehmenszuordnungen werden nicht geändert.
+solange noch ein Produkt zugeordnet ist. Gespeicherte oder per URL gewählte
+`offbrand:<tag>` einer inzwischen zugeordneten OFF-Marke werden auf `brand:<id>`
+umgeschrieben. `brand_owner` erzeugt keine Unternehmenszuordnung.
 
 ### Kompakte OFF-Anzeige
 

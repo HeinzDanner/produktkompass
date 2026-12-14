@@ -13,6 +13,7 @@
         <li><a th:href="@{/admin/reports}" th:aria-current="${active == 'reports'} ? 'page' : null">Meldungen</a></li>
         <li><a th:href="@{/admin/category-mappings}" th:aria-current="${active == 'category-mappings'} ? 'page' : null">OFF-Zuordnung</a></li>
         <li><a th:href="@{/admin/off-labels}" th:aria-current="${active == 'off-labels'} ? 'page' : null">OFF-Labels</a></li>
+        <li><a th:href="@{/admin/off-brands}" th:aria-current="${active == 'off-brands'} ? 'page' : null">OFF-Marken</a></li>
         <li><a th:href="@{/admin/retailer-catalog}" th:aria-current="${active == 'retailer-catalog'} ? 'page' : null">Händlerkataloge</a></li>
         <li th:if="${navIsAdministrator}"><a th:href="@{/admin/users}" th:aria-current="${active == 'users'} ? 'page' : null">Benutzer</a></li>
         <li><a th:href="@{/admin/audit-log}" th:aria-current="${active == 'audit-log'} ? 'page' : null">Audit-Log</a></li>
@@ -21,7 +22,10 @@
 
 <!--/* Flash messages shared by all admin pages. */-->
 <th:block th:fragment="alerts">
-    <div th:if="${adminSuccess}" class="alert success" role="status" th:text="${adminSuccess}">Erfolg.</div>
+    <div th:if="${adminSuccess}" class="alert success" role="status">
+        <span th:text="${adminSuccess}">Erfolg.</span>
+        <a th:if="${adminSuccessUrl}" th:href="@{${adminSuccessUrl}}" th:text="${adminSuccessLink}">Anzeigen</a>
+    </div>
     <div th:if="${adminError}" class="alert error" role="alert">
         <span th:text="${adminError}">Fehler.</span>
         <a th:if="${adminErrorUrl}" th:href="@{${adminErrorUrl}}" th:text="${adminErrorLink}">Verwendung anzeigen</a>

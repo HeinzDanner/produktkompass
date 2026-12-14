@@ -1888,12 +1888,102 @@ button.danger:hover {
     margin: 1rem 0;
 }
 
+/* display:flex removes the native disclosure marker, so "+" and the chevron are drawn explicitly. */
 .admin-create summary {
     cursor: pointer;
-    min-height: 40px;
-    display: flex;
+    list-style: none;
+    display: inline-flex;
     align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: var(--text);
     font-weight: 600;
+}
+
+.admin-create summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-create summary::before {
+    content: "+";
+    content: "+" / "";
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.admin-create summary::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: 0.25rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-0.15rem) rotate(45deg);
+    transition: transform 0.15s ease;
+}
+
+.admin-create[open] summary::after {
+    transform: translateY(0.1rem) rotate(-135deg);
+}
+
+.admin-create summary:hover {
+    background: #cbd5e1;
+}
+
+.admin-create summary:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.admin-create[open] summary {
+    margin-bottom: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-create summary::after {
+        transition: none;
+    }
+}
+
+.lookup-controls {
+    margin-top: 0.5rem;
+}
+
+.picker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.picker-actions input {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.picker-actions button {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.9rem;
+}
+
+.picker-actions button[hidden] {
+    display: none;
+}
+
+.picker-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.picker-status {
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
 }
 
 .admin-danger-zone {

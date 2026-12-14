@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -68,8 +69,11 @@ public class AdminMasterDataController {
 
     @GetMapping("/admin/brands")
     public String brands(@RequestParam(defaultValue = "") String query,
-                         @RequestParam(defaultValue = "0") int page, Model model) {
+                         @RequestParam(defaultValue = "0") int page,
+                         @RequestParam(defaultValue = "false") boolean create, Model model) {
         model.addAttribute(BRANDS.requestName(), new BrandRequest("", ""));
+        model.addAttribute("createOpen", create);
+        addCompanyOptions(model, null);
         return list(BRANDS, query, brandService.getBrandPage(query, page, PAGE_SIZE), model);
     }
 
@@ -99,8 +103,9 @@ public class AdminMasterDataController {
     @PostMapping("/admin/brands")
     public String createBrand(@Valid @ModelAttribute("brandRequest") BrandRequest request, BindingResult result,
                               Model model, RedirectAttributes redirect) {
+        addCompanyOptions(model, request.companyId());
         return create(BRANDS, result, model, redirect,
-                () -> brandService.getBrandPage("", 0, PAGE_SIZE), () -> brandService.createBrand(request));
+                () -> brandService.getBrandPage("", 0, PAGE_SIZE), () -> brandCreated(brandService.create(request), redirect));
     }
 
     @PostMapping("/admin/companies")
@@ -128,8 +133,10 @@ public class AdminMasterDataController {
 
     @GetMapping("/admin/brands/{id}/edit")
     public String editBrandForm(@PathVariable Long id, Model model, RedirectAttributes redirect) {
-        return editForm(BRANDS, id, model, redirect, brandService.getBrandById(id)
-                .map(brand -> new BrandRequest(brand.getName(), brand.getDescription())));
+        var request = brandService.getBrandById(id).map(brand -> new BrandRequest(brand.getName(), brand.getDescription(),
+                brand.getCompany() == null ? null : brand.getCompany().getId()));
+        addCompanyOptions(model, request.map(BrandRequest::companyId).orElse(null));
+        return editForm(BRANDS, id, model, redirect, request);
     }
 
     @GetMapping("/admin/companies/{id}/edit")
@@ -157,6 +164,7 @@ public class AdminMasterDataController {
     @PostMapping("/admin/brands/{id}")
     public String updateBrand(@PathVariable Long id, @Valid @ModelAttribute("brandRequest") BrandRequest request,
                               BindingResult result, Model model, RedirectAttributes redirect) {
+        addCompanyOptions(model, request.companyId());
         return update(BRANDS, id, result, model, redirect, () -> brandService.updateBrand(id, request));
     }
 
@@ -222,8 +230,24 @@ public class AdminMasterDataController {
             return list(type, "", firstPage.get(), model);
         }
         action.run();
-        redirect.addFlashAttribute(SUCCESS, type.singular() + " wurde angelegt.");
+        if (!redirect.getFlashAttributes().containsKey(SUCCESS)) {
+            redirect.addFlashAttribute(SUCCESS, type.singular() + " wurde angelegt.");
+        }
         return redirectTo(type);
+    }
+
+    private static void brandCreated(BrandService.Creation creation, RedirectAttributes redirect) {
+        int mapped = creation.autoMappedOffBrands();
+        if (mapped == 0) return;
+        redirect.addFlashAttribute(SUCCESS, "Marke wurde angelegt. " + mapped
+                + (mapped == 1 ? " OFF-Marke" : " OFF-Marken") + " automatisch zugeordnet.");
+        redirect.addFlashAttribute("adminSuccessUrl", "/admin/off-brands?brandId=" + creation.brand().getId());
+        redirect.addFlashAttribute("adminSuccessLink", "Zuordnungen anzeigen");
+    }
+
+    private void addCompanyOptions(Model model, Long selectedId) {
+        model.addAttribute("companyOptions",
+                companyService.getCompanyOptions(selectedId == null ? List.of() : List.of(selectedId)));
     }
 
     private String editForm(MasterType type, Long id, Model model, RedirectAttributes redirect,

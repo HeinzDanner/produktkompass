@@ -4,8 +4,10 @@ import de.heinzdanner.produktkompass.audit.AuditLogService;
 import de.heinzdanner.produktkompass.product.dto.BrandRequest;
 import de.heinzdanner.produktkompass.product.dto.LookupOption;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Collection;
@@ -16,13 +18,22 @@ import java.util.Optional;
 public class BrandService {
 
     private final BrandRepository brandRepository;
+    private final CompanyRepository companyRepository;
     private final AuditLogService auditLogService;
     private final MasterDataUsageService usageService;
+    private final OffBrandAutoMapper autoMapper;
 
-    public BrandService(BrandRepository brandRepository, AuditLogService auditLogService, MasterDataUsageService usageService) {
+    /** Result of creating a brand, including OFF brands that were mapped automatically. */
+    public record Creation(Brand brand, int autoMappedOffBrands) {}
+
+    public BrandService(BrandRepository brandRepository, CompanyRepository companyRepository,
+                        AuditLogService auditLogService, MasterDataUsageService usageService,
+                        OffBrandAutoMapper autoMapper) {
         this.brandRepository = brandRepository;
+        this.companyRepository = companyRepository;
         this.auditLogService = auditLogService;
         this.usageService = usageService;
+        this.autoMapper = autoMapper;
     }
 
     public List<Brand> getAllBrands() {
@@ -44,10 +55,17 @@ public class BrandService {
 
     @Transactional
     public Brand createBrand(BrandRequest request) {
+        return create(request).brand();
+    }
+
+    /** Creates a brand and maps still unmapped OFF brands with exactly the same normalized name. */
+    @Transactional
+    public Creation create(BrandRequest request) {
         Brand brand = new Brand(request.name(), request.description());
+        brand.setCompany(resolveCompany(request.companyId()));
         Brand savedBrand = brandRepository.save(brand);
         auditLogService.logAction("Brand", savedBrand.getId(), "CREATE", "Created brand: " + savedBrand.getName());
-        return savedBrand;
+        return new Creation(savedBrand, autoMapper.mapForNewBrand(savedBrand));
     }
 
     @Transactional
@@ -56,10 +74,17 @@ public class BrandService {
                 .map(existingBrand -> {
                     existingBrand.setName(request.name());
                     existingBrand.setDescription(request.description());
+                    existingBrand.setCompany(resolveCompany(request.companyId()));
                     Brand updatedBrand = brandRepository.save(existingBrand);
                     auditLogService.logAction("Brand", updatedBrand.getId(), "UPDATE", "Updated brand: " + updatedBrand.getName());
                     return updatedBrand;
                 });
+    }
+
+    private Company resolveCompany(Long companyId) {
+        if (companyId == null) return null;
+        return companyRepository.findById(companyId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unternehmen nicht gefunden: " + companyId));
     }
 
     @Transactional

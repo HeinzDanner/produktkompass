@@ -19,11 +19,16 @@ import { bindPagedPicker } from "./paged-picker.js";
         const search = button("Suchen");
         const previous = button("Zurück");
         const next = button("Weiter");
-        const status = document.createElement("span");
+        const actions = document.createElement("div");
+        actions.className = "picker-actions";
+        actions.append(input, search, previous, next);
+        const status = document.createElement("p");
         status.id = `lookup-status-${index}`;
+        status.className = "hint picker-status";
         status.setAttribute("role", "status");
+        status.setAttribute("aria-live", "polite");
         select.setAttribute("aria-describedby", status.id);
-        controls.append(input, search, previous, next, status);
+        controls.append(actions, status);
         select.insertAdjacentElement("afterend", controls);
         bindPagedPicker({
             input, search, previous, next, status, endpoint: select.dataset.lookupUrl, queryParam: "query",
