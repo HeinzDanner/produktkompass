@@ -3,6 +3,48 @@ import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { bindPagedPicker } from "../../main/resources/static/js/paged-picker.js";
 
+test("paging buttons are hidden for a single page and disabled at the edges", async t => {
+    const [input, search, previous, next] = [1, 2, 3, 4].map(() => new EventTarget());
+    const status = {};
+    let totalPages = 1;
+    globalThis.location = new URL("https://example.invalid");
+    t.after(() => { delete globalThis.location; });
+    t.mock.method(globalThis, "fetch", async url => {
+        const page = Number(url.searchParams.get("page"));
+        return { ok: true, json: async () => ({ page, totalPages, totalElements: totalPages * 20, content: [] }) };
+    });
+    bindPagedPicker({
+        input, search, previous, next, status, endpoint: "/api/search", queryParam: "query",
+        loadingText: "Lädt", errorText: "Fehler", updateOptions: () => {}
+    });
+    assert.equal(previous.hidden, true);
+    assert.equal(next.hidden, true);
+
+    input.value = "eins";
+    search.dispatchEvent(new Event("click"));
+    await setImmediate();
+    assert.equal(previous.hidden, true);
+    assert.equal(next.hidden, true);
+    assert.match(status.textContent, /Seite 1 von 1/);
+
+    totalPages = 3;
+    search.dispatchEvent(new Event("click"));
+    await setImmediate();
+    assert.deepEqual([previous.hidden, next.hidden], [false, false]);
+    assert.deepEqual([previous.disabled, next.disabled], [true, false]);
+    next.dispatchEvent(new Event("click"));
+    await setImmediate();
+    assert.deepEqual([previous.disabled, next.disabled], [false, false]);
+    next.dispatchEvent(new Event("click"));
+    await setImmediate();
+    assert.deepEqual([previous.disabled, next.disabled], [false, true]);
+
+    totalPages = 0;
+    search.dispatchEvent(new Event("click"));
+    await setImmediate();
+    assert.deepEqual([previous.hidden, next.hidden], [true, true]);
+});
+
 for (const queryParam of ["query", "name"]) {
     test(`search, paging and retry with ${queryParam}`, async t => {
         const input = new EventTarget();

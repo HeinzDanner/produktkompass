@@ -38,6 +38,7 @@ class AdminOverviewIntegrationTest {
     @Autowired private ProductRepository products;
     @Autowired private ProductReportService reports;
     @Autowired private OffCategoryMappingService mappings;
+    @Autowired private de.heinzdanner.produktkompass.product.OffBrandMappingService offBrandMappings;
     @MockitoSpyBean private ProductService productService;
 
     private MockMvc mvc;
@@ -73,7 +74,10 @@ class AdminOverviewIntegrationTest {
                 "/admin/products?quality=MISSING_SOURCES",
                 "/admin/products?quality=MISSING_REVIEW_DATE",
                 "/admin/reports?status=OPEN",
-                "/admin/category-mappings?unmappedOnly=true");
+                "/admin/category-mappings?unmappedOnly=true",
+                "/admin/off-brands?filter=UNMAPPED&minProducts=" + offBrandMappings.getMinProducts());
+        assertThat(after.get("Nicht zugeordnete OFF-Marken (ab " + offBrandMappings.getMinProducts() + " Produkten)")
+                .count()).isEqualTo(offBrandMappings.unmappedCount());
         verify(productService, never()).getAllProducts();
         verify(productService, never()).getAdminProductPage(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(ProductQualityFilter.class),

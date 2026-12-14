@@ -30,6 +30,17 @@ final class MasterDataPaging {
         return "%" + value.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
+    /** One page of an already filtered list; pages beyond the end show the last page. */
+    static <T> org.springframework.data.domain.Page<T> slice(List<T> matching, int page, int size) {
+        request(page, size, "id");
+        int lastPage = Math.max(0, (matching.size() - 1) / size);
+        int number = Math.min(page, lastPage);
+        int from = Math.min(matching.size(), number * size);
+        int to = Math.min(matching.size(), from + size);
+        return new org.springframework.data.domain.PageImpl<>(matching.subList(from, to),
+                PageRequest.of(number, size), matching.size());
+    }
+
     static <T> List<LookupOption> options(Collection<Long> selectedIds, List<T> initial,
                                          Function<Long, Optional<T>> lookup,
                                          Function<T, Long> id, Function<T, String> name) {

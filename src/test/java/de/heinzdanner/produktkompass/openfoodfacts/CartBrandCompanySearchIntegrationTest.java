@@ -1,5 +1,6 @@
 package de.heinzdanner.produktkompass.openfoodfacts;
 
+import de.heinzdanner.produktkompass.audit.AuditLogRepository;
 import de.heinzdanner.produktkompass.cart.CartSearchPreferences;
 import de.heinzdanner.produktkompass.cart.CartSearchPreferencesRepository;
 import de.heinzdanner.produktkompass.cart.CartSearchService;
@@ -10,6 +11,8 @@ import de.heinzdanner.produktkompass.product.Brand;
 import de.heinzdanner.produktkompass.product.BrandRepository;
 import de.heinzdanner.produktkompass.product.Company;
 import de.heinzdanner.produktkompass.product.CompanyRepository;
+import de.heinzdanner.produktkompass.product.OffBrandMappingSource;
+import de.heinzdanner.produktkompass.product.OpenFoodFactsBrandRepository;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsDataRepository;
 import de.heinzdanner.produktkompass.product.Product;
 import de.heinzdanner.produktkompass.product.ProductRepository;
@@ -48,6 +51,8 @@ class CartBrandCompanySearchIntegrationTest {
     @Autowired ProductRepository products;
     @Autowired OpenFoodFactsDataRepository offData;
     @Autowired OpenFoodFactsImportBatchService importer;
+    @Autowired OpenFoodFactsBrandRepository offBrands;
+    @Autowired AuditLogRepository auditLogs;
     @Autowired WebApplicationContext context;
     MockMvc mvc;
 
@@ -95,6 +100,88 @@ class CartBrandCompanySearchIntegrationTest {
         assertThat(names(List.of(), List.of(offKey))).containsExactly(
                 "Brandfixture A unknown", "Brandfixture B editorial", "Brandfixture C separate", "Brandfixture E both");
         assertThat(names(List.of(editorialKey), List.of())).startsWith("Brandfixture C separate");
+    }
+
+    @Test
+    void companyChainCoversProductBrandAndMappedOffBrandWithoutDoubleCounting() {
+        var parent = company("Chainfix parent", null);
+        var child = company("Chainfix child", parent);
+        var other = company("Chainfix other", null);
+        var brand = new Brand("Chainfix Brand", null);
+        brand.setCompany(child);
+        brands.save(brand);
+        saveCompanyProduct("Chainfix A product company", child);
+        products.save(new Product("Chainfix B brand", null, brand));
+        importRow("998877141", "Chainfix C off", "Chainfix Off", "xx:chainfix-off");
+        importRow("998877142", "Chainfix D both", "Chainfix Off", "xx:chainfix-off");
+        offData.findAllByBarcodeIn(List.of("998877142")).getFirst().getProduct().setBrand(brand);
+        products.save(new Product("Chainfix E unknown", null));
+        saveCompanyProduct("Chainfix F other", other);
+        var offBrand = offBrands.findAllByCanonicalTagIn(List.of("chainfix-off")).getFirst();
+        assertThat(offBrand.getBrand()).isNull();
+        offBrand.assignBrand(brand, OffBrandMappingSource.MANUAL);
+        offBrands.flush();
+
+        String brandKey = "brand:" + brand.getId();
+        String companyKey = "company:" + parent.getId();
+        var available = catalog.resolve(null, List.of(), List.of(), true).available();
+        assertThat(available.get(brandKey).source()).isEqualTo("Redaktion / OFF");
+        assertThat(available.get(brandKey).products()).isEqualTo(3);
+        assertThat(available).doesNotContainKey("offbrand:chainfix-off");
+        assertThat(available.get(companyKey).products()).isEqualTo(4);
+        assertThat(available.get(companyKey).companyHint()).isEqualTo("inkl. 1 Tochterunternehmen und 1 Marke");
+        assertThat(available.get("company:" + child.getId()).companyHint()).isEqualTo("inkl. 1 Marke");
+        assertThat(available.get("company:" + other.getId()).companyHint()).isNull();
+
+        assertThat(names("Chainfix", List.of(), List.of(companyKey)))
+                .containsExactly("Chainfix E unknown", "Chainfix F other");
+        assertThat(names("Chainfix", List.of(), List.of(brandKey)))
+                .containsExactly("Chainfix A product company", "Chainfix E unknown", "Chainfix F other");
+        assertThat(names("Chainfix", List.of(companyKey), List.of()).subList(0, 4)).containsExactlyInAnyOrder(
+                "Chainfix A product company", "Chainfix B brand", "Chainfix C off", "Chainfix D both");
+    }
+
+    @Test
+    void mappedOffBrandKeysAreRewrittenToTheBrandInStoredPreferencesAndUrls() throws Exception {
+        var brand = brands.save(new Brand("Aliasfix Brand", null));
+        importRow("998877151", "Aliasfix product", "Aliasfix Off", "xx:aliasfix-off");
+        String offKey = "offbrand:aliasfix-off";
+        String brandKey = "brand:" + brand.getId();
+        preferences.save("max", List.of(offKey), List.of());
+        offBrands.findAllByCanonicalTagIn(List.of("aliasfix-off")).getFirst()
+                .assignBrand(brand, OffBrandMappingSource.MANUAL);
+        offBrands.flush();
+
+        assertThat(preferences.load("max").preferred()).containsExactly(brandKey);
+        mvc.perform(get("/products").param("preferred", offKey))
+                .andExpect(status().isOk()).andExpect(model().attribute("preferred", List.of(brandKey)));
+        mvc.perform(get("/cart").with(user("max")).param("tag." + offKey, "excluded"))
+                .andExpect(status().isOk()).andExpect(model().attribute("excluded", List.of(brandKey)));
+        mvc.perform(get("/products").param("preferred", offKey).param("excluded", brandKey))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void importAutoMapsOnlyNewSameNamedOffBrandsAndKeepsExistingDecisions() {
+        var alpha = brands.save(new Brand("Mapfix Alpha", null));
+        long auditBefore = auditLogs.count();
+        importRow("998877161", "Mapfix product", "Mapfix Alpha, Mapfix Beta", "xx:mapfix-alpha,xx:mapfix-beta");
+        var alphaOff = offBrands.findAllByCanonicalTagIn(List.of("mapfix-alpha")).getFirst();
+        var betaOff = offBrands.findAllByCanonicalTagIn(List.of("mapfix-beta")).getFirst();
+        assertThat(alphaOff.getBrand()).isEqualTo(alpha);
+        assertThat(alphaOff.getMappingSource()).isEqualTo(OffBrandMappingSource.AUTO);
+        assertThat(betaOff.getBrand()).isNull();
+        assertThat(auditLogs.findAll()).filteredOn(log -> "AUTO_MAP".equals(log.getAction()))
+                .anySatisfy(log -> assertThat(log.getEntityId()).isEqualTo(alphaOff.getId()));
+        assertThat(auditLogs.count()).isGreaterThan(auditBefore);
+
+        alphaOff.assignBrand(null, OffBrandMappingSource.MANUAL);
+        brands.save(new Brand("Mapfix Beta", null));
+        importRow("998877162", "Mapfix second", "Mapfix Alpha, Mapfix Beta", "xx:mapfix-alpha,xx:mapfix-beta");
+        assertThat(alphaOff.getBrand()).isNull();
+        assertThat(alphaOff.getMappingSource()).isEqualTo(OffBrandMappingSource.MANUAL);
+        assertThat(betaOff.getBrand()).isNull();
+        assertThat(betaOff.getMappingSource()).isNull();
     }
 
     @Test
@@ -246,7 +333,11 @@ class CartBrandCompanySearchIntegrationTest {
     }
 
     private List<String> names(List<String> preferred, List<String> excluded) {
-        return search.search(null, "Brandfixture", preferred, excluded, 0).page().getContent().stream()
+        return names("Brandfixture", preferred, excluded);
+    }
+
+    private List<String> names(String text, List<String> preferred, List<String> excluded) {
+        return search.search(null, text, preferred, excluded, 0).page().getContent().stream()
                 .map(product -> product.name()).toList();
     }
 

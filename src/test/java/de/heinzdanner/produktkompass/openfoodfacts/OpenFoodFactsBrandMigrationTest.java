@@ -2,6 +2,7 @@ package de.heinzdanner.produktkompass.openfoodfacts;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -12,6 +13,39 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OpenFoodFactsBrandMigrationTest {
+    @Test
+    void autoMapsOnlyUniqueSameNamedOffBrandsAndIsRepeatable() throws Exception {
+        String url = "jdbc:h2:mem:off-brand-mapping-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1";
+        // One shared session: H2 binds ALTER TABLE check constraints to the creating session.
+        try (var connection = DriverManager.getConnection(url, "sa", "");
+             var statement = connection.createStatement()) {
+            var dataSource = new SingleConnectionDataSource(connection, true);
+            Flyway.configure().dataSource(dataSource).target("38").load().migrate();
+            statement.executeUpdate("""
+                    INSERT INTO brands(id, name) VALUES (601, 'Fíction  Blanc'), (602, 'Twin Fixture'),
+                           (603, 'twin-fixture'), (604, 'Lonely Fixture'), (605, 'Kept Fixture'), (606, '!!!')
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO off_brands(id, canonical_tag, display_name)
+                    VALUES (701, 'fiction-blanc', 'Fiction Blanc'), (702, 'twin-fixture', 'Twin Fixture'),
+                           (703, 'other-fixture', 'Other Fixture')
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO off_brands(id, canonical_tag, display_name, brand_id, mapping_source)
+                    VALUES (704, 'kept-fixture', 'Kept Fixture', 604, 'MANUAL')
+                    """);
+            assertThat(Flyway.configure().dataSource(dataSource).target("39").load().migrate()
+                    .migrationsExecuted).isEqualTo(1);
+            try (var rows = statement.executeQuery(
+                    "SELECT id, brand_id, mapping_source FROM off_brands ORDER BY id")) {
+                var mappings = new ArrayList<String>();
+                while (rows.next()) mappings.add(rows.getLong(1) + "|" + rows.getObject(2) + "|" + rows.getString(3));
+                assertThat(mappings).containsExactly("701|601|AUTO", "702|null|null", "703|null|null",
+                        "704|604|MANUAL");
+            }
+        }
+    }
+
     @Test
     void backfillsNormalizedTagsNamesAndProductLinksAndCascadesOffProductDeletion() throws Exception {
         String url = "jdbc:h2:mem:off-brand-migration-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1";

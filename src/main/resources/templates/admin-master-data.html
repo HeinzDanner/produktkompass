@@ -18,7 +18,7 @@
         <details class="admin-create" th:open="${createOpen}">
             <summary th:text="${master.createLabel}">Anlegen</summary>
             <th:block th:switch="${master.key}">
-                <th:block th:case="'brands'"><form th:replace="~{fragments/master-forms :: nameDescription('/admin/brands', 'brandRequest', 'brand', 'Marke anlegen')}"></form></th:block>
+                <th:block th:case="'brands'"><form th:replace="~{fragments/master-forms :: brand('/admin/brands', 'Marke anlegen')}"></form></th:block>
                 <th:block th:case="'categories'"><form th:replace="~{fragments/master-forms :: nameDescription('/admin/categories', 'categoryRequest', 'category', 'Kategorie anlegen')}"></form></th:block>
                 <th:block th:case="'companies'"><form th:replace="~{fragments/master-forms :: company('/admin/companies', 'Unternehmen anlegen')}"></form></th:block>
                 <th:block th:case="'sources'"><form th:replace="~{fragments/master-forms :: source('/admin/sources', 'Quelle anlegen')}"></form></th:block>
@@ -33,6 +33,7 @@
             <div class="admin-item" th:each="item : ${items.content}">
                 <div>
                     <strong th:text="${master.key == 'sources' ? item.title : item.name}">Eintrag</strong>
+                    <div th:if="${master.key == 'brands'}" class="hint" th:text="${'Unternehmen: ' + (item.company == null ? '–' : item.company.name)}">Unternehmen</div>
                     <th:block th:if="${master.key == 'sources'}"><div th:replace="~{fragments/source-metadata :: metadata(${item})}"></div></th:block>
                 </div>
                 <div class="admin-item-actions">
@@ -43,5 +44,6 @@
         <nav th:replace="~{fragments/admin-list :: pager(${items}, ${previousUrl}, ${nextUrl}, ${master.title + '-Ergebnisse'})}"></nav>
     </section>
 </main>
+<script th:if="${master.key == 'brands'}" th:src="@{/js/lookup-picker.js}" type="module"></script>
 </body>
 </html>

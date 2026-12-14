@@ -9,6 +9,11 @@ public record BrandRequest(
         String name,
 
         @Size(max = 1000, message = "Die Beschreibung darf maximal 1000 Zeichen lang sein.")
-        String description
+        String description,
+
+        Long companyId
 ) {
+    public BrandRequest(String name, String description) {
+        this(name, description, null);
+    }
 }

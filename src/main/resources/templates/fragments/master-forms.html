@@ -4,6 +4,12 @@
 <!--/* Shared create/edit forms for master data. "objectName" is the model attribute of the request. */-->
 <form th:fragment="nameDescription(action, objectName, prefix, submitLabel)"
       th:action="@{${action}}" th:object="${__${objectName}__}" method="post" class="admin-form">
+    <th:block th:replace="~{::nameDescriptionFields(${prefix})}"></th:block>
+    <button type="submit" class="button primary" th:text="${submitLabel}">Speichern</button>
+</form>
+
+<!--/* Name and description rows; must be used inside a form with th:object. */-->
+<th:block th:fragment="nameDescriptionFields(prefix)">
     <div class="form-row">
         <label th:for="${prefix + 'Name'}">Name</label>
         <input th:id="${prefix + 'Name'}" type="text" th:field="*{name}" required>
@@ -13,6 +19,19 @@
         <label th:for="${prefix + 'Description'}">Beschreibung</label>
         <textarea th:id="${prefix + 'Description'}" th:field="*{description}" rows="3"></textarea>
         <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Fehler</span>
+    </div>
+</th:block>
+
+<!--/* Brand form: name, description and the owning company. The select is enhanced by lookup-picker.js. */-->
+<form th:fragment="brand(action, submitLabel)"
+      th:action="@{${action}}" th:object="${brandRequest}" method="post" class="admin-form">
+    <th:block th:replace="~{::nameDescriptionFields('brand')}"></th:block>
+    <div class="form-row">
+        <label for="brandCompanyId">Unternehmen</label>
+        <select id="brandCompanyId" th:field="*{companyId}" th:data-lookup-url="@{/api/v1/companies}" aria-label="Unternehmen">
+            <option value="">Kein Unternehmen</option>
+            <option th:each="company : ${companyOptions}" th:value="${company.id}" th:text="${company.name}"></option>
+        </select>
     </div>
     <button type="submit" class="button primary" th:text="${submitLabel}">Speichern</button>
 </form>

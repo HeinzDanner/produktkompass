@@ -58,16 +58,21 @@ public final class CartSearchSpecifications {
             var candidate = subquery.from(Product.class);
             var alternatives = new ArrayList<Predicate>();
             if (tag.brand() != null) {
+                var off = candidate.join("openFoodFactsData", JoinType.LEFT);
+                var offBrand = off.join("catalogBrands", JoinType.LEFT);
                 if (tag.brand().editorialId() != null) {
                     alternatives.add(builder.equal(candidate.get("brand").get("id"), tag.brand().editorialId()));
-                }
-                if (tag.brand().offId() != null) {
-                    var off = candidate.join("openFoodFactsData", JoinType.LEFT);
-                    var brand = off.join("catalogBrands", JoinType.LEFT);
-                    alternatives.add(builder.equal(brand.get("id"), tag.brand().offId()));
+                    alternatives.add(builder.equal(offBrand.get("brand").get("id"), tag.brand().editorialId()));
+                } else {
+                    alternatives.add(builder.equal(offBrand.get("id"), tag.brand().offId()));
                 }
             } else if (!tag.companyIds().isEmpty()) {
+                var brand = candidate.join("brand", JoinType.LEFT);
+                var off = candidate.join("openFoodFactsData", JoinType.LEFT);
+                var mapped = off.join("catalogBrands", JoinType.LEFT).join("brand", JoinType.LEFT);
                 alternatives.add(candidate.get("company").get("id").in(tag.companyIds()));
+                alternatives.add(brand.get("company").get("id").in(tag.companyIds()));
+                alternatives.add(mapped.get("company").get("id").in(tag.companyIds()));
             } else {
                 var off = candidate.join("openFoodFactsData", JoinType.LEFT);
                 addLabelMatches(tag, candidate, off, builder, alternatives);

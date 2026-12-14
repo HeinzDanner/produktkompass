@@ -21,24 +21,31 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
         long getProducts();
     }
 
-    interface BrandOverlap {
-        Long getBrandId();
-        Long getOffBrandId();
-        long getProducts();
+    interface CompanyMembership {
+        Long getProductId();
+        Long getCompanyId();
     }
 
-    @Query("SELECT p.brand.id AS tagId, COUNT(p) AS products FROM Product p WHERE p.brand IS NOT NULL GROUP BY p.brand.id")
+    /** Products per editorial brand: own brand or a mapped OFF brand, each product counted once. */
+    @Query("""
+            SELECT b.id AS tagId, COUNT(DISTINCT p.id) AS products
+            FROM Product p LEFT JOIN p.brand productBrand
+                 LEFT JOIN p.openFoodFactsData data LEFT JOIN data.catalogBrands offBrand LEFT JOIN offBrand.brand mapped
+                 JOIN Brand b ON b = productBrand OR b = mapped
+            GROUP BY b.id
+            """)
     List<TagUsage> brandUsage();
 
-    @Query("SELECT p.company.id AS tagId, COUNT(p) AS products FROM Product p WHERE p.company IS NOT NULL GROUP BY p.company.id")
-    List<TagUsage> companyUsage();
-
+    /** Distinct product/company pairs via product company, editorial brand company or mapped OFF brand company. */
     @Query("""
-            SELECT p.brand.id AS brandId, offBrand.id AS offBrandId, COUNT(p) AS products
-            FROM Product p JOIN p.openFoodFactsData data JOIN data.catalogBrands offBrand
-            WHERE p.brand IS NOT NULL GROUP BY p.brand.id, offBrand.id
+            SELECT DISTINCT p.id AS productId, c.id AS companyId
+            FROM Product p LEFT JOIN p.company productCompany
+                 LEFT JOIN p.brand productBrand LEFT JOIN productBrand.company brandCompany
+                 LEFT JOIN p.openFoodFactsData data LEFT JOIN data.catalogBrands offBrand
+                 LEFT JOIN offBrand.brand mapped LEFT JOIN mapped.company mappedCompany
+                 JOIN Company c ON c = productCompany OR c = brandCompany OR c = mappedCompany
             """)
-    List<BrandOverlap> brandOverlap();
+    List<CompanyMembership> companyMemberships();
 
     @Override
     @EntityGraph(attributePaths = {"brand", "company", "openFoodFactsData"})

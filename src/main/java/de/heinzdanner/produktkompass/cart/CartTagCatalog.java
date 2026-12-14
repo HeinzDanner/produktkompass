@@ -31,12 +31,14 @@ public class CartTagCatalog {
     static final Set<String> MILK_ALLERGENS = Set.of("en:milk", "de:milch", "fr:lait",
             "milk", "milch", "lait");
 
+    /** Either an editorial brand (incl. mapped OFF brands) or a standalone, unmapped OFF brand. */
     public record BrandMatch(Long editorialId, Long offId) {}
 
     public record Tag(String key, String name, String source, ProductLabel label, String offTag, Long personalId,
-                      BrandMatch brand, Set<Long> companyIds, long products, boolean offered, boolean searchable) {
+                      BrandMatch brand, Set<Long> companyIds, int companyBrands, long products, boolean offered,
+                      boolean searchable) {
         public Tag(String key, String name, String source, ProductLabel label, String offTag, Long personalId) {
-            this(key, name, source, label, offTag, personalId, null, Set.of(), Long.MAX_VALUE, true, true);
+            this(key, name, source, label, offTag, personalId, null, Set.of(), 0, Long.MAX_VALUE, true, true);
         }
 
         public String view() {
@@ -46,7 +48,11 @@ public class CartTagCatalog {
 
         public String companyHint() {
             int children = companyIds.size() - 1;
-            return children <= 0 ? null : "inkl. " + children + " Tochterunternehmen";
+            String subsidiaries = children <= 0 ? null : children + " Tochterunternehmen";
+            String brands = companyBrands <= 0 ? null : companyBrands + (companyBrands == 1 ? " Marke" : " Marken");
+            if (subsidiaries == null && brands == null) return null;
+            if (subsidiaries == null || brands == null) return "inkl. " + (subsidiaries == null ? brands : subsidiaries);
+            return "inkl. " + subsidiaries + " und " + brands;
         }
 
         public boolean fromOpenFoodFacts() {
@@ -148,7 +154,7 @@ public class CartTagCatalog {
             } else {
                 String key = "off:" + raw;
                 available.put(key, new Tag(key, OpenFoodFactsTags.labels(raw).getFirst().display(),
-                        "OFF", null, raw, null, null, Set.of(), labelCounts.getOrDefault(label.getId(), 0L),
+                        "OFF", null, raw, null, null, Set.of(), 0, labelCounts.getOrDefault(label.getId(), 0L),
                         labelCounts.containsKey(label.getId()) && label.getVisibility().visible(
                                 labelCounts.get(label.getId()), false, offLabelVisibility.getMinProducts()),
                         labelCounts.containsKey(label.getId())));

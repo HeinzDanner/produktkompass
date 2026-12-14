@@ -184,14 +184,20 @@ Produktlabels und gleichbedeutende OFF-Tags werden gemeinsam ausgewertet;
 weitere OFF-Tags aus dem importierten Tag-Katalog und eigene persönliche Tags
 (einschließlich Markenzuordnungen) bleiben eigenständig. Die Herkunft steht am Chip;
 Open-Food-Facts-Daten sind mit einer kleinen „OFF“-Plakette markiert.
-Redaktionelle und gleichnamige OFF-Marken bilden einen gemeinsamen Tag
-(`brand:<id>`); reine OFF-Marken (`offbrand:<tag>`) werden ab
+Eine redaktionelle Marke (`brand:<id>`) trifft Produkte mit dieser Marke oder
+mit einer ihr zugeordneten OFF-Marke (ohne Doppelzählung; Quelle „Redaktion / OFF“,
+sobald eine OFF-Marke zugeordnet ist). Nicht zugeordnete OFF-Marken
+(`offbrand:<tag>`) werden ab
 `produktkompass.off-labels.min-products` Produkten in der Standardliste angeboten.
 Mit Suchbegriff durchsucht „Tags finden“ auch OFF-Marken und OFF-Labels unter
 dieser Schwelle, mit und ohne JavaScript. Redaktionell ausgeblendete und technische
 Labels bleiben dabei ausgeblendet. Redaktionelle
-Unternehmen (`company:<id>`) schließen alle Ebenen ihrer Tochterunternehmen ein;
-die Chips nennen deren Anzahl, sofern mindestens eines vorhanden ist.
+Unternehmen (`company:<id>`) schließen alle Ebenen ihrer Tochterunternehmen ein
+und treffen Produkte, bei denen das Unternehmen am Produkt, das Unternehmen der
+Marke oder das Unternehmen der Marke einer zugeordneten OFF-Marke dazugehört
+(ODER-Verknüpfung). Weichen Produkt- und Marken-Unternehmen ab, treffen beide.
+Die Chips nennen die Zahl der Tochterunternehmen und Marken, sofern vorhanden
+(„inkl. 2 Tochterunternehmen und 3 Marken“).
 OFF-`brand_owner` begründet keine Zugehörigkeit.
 Fehlende Angaben sind unbekannt: Ein Ausschluss entfernt nur bekannte Treffer.
 Ausgeschlossene Tags entfernen passende Produkte nur aus den Suchtreffern, niemals

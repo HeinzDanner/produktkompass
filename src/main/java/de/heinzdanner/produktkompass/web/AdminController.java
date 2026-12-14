@@ -8,6 +8,7 @@ import de.heinzdanner.produktkompass.product.CategoryService;
 import de.heinzdanner.produktkompass.product.CompanyService;
 import de.heinzdanner.produktkompass.product.IngredientStatus;
 import de.heinzdanner.produktkompass.product.NutritionGrade;
+import de.heinzdanner.produktkompass.product.OffBrandMappingService;
 import de.heinzdanner.produktkompass.product.OffCategoryMappingService;
 import de.heinzdanner.produktkompass.product.PackagingType;
 import de.heinzdanner.produktkompass.product.Product;
@@ -58,6 +59,7 @@ public class AdminController {
     private final AuditLogService auditLogService;
     private final ProductReportService reportService;
     private final OffCategoryMappingService categoryMappingService;
+    private final OffBrandMappingService offBrandMappingService;
 
     public AdminController(ProductService productService,
                            BrandService brandService,
@@ -66,7 +68,8 @@ public class AdminController {
                            SourceService sourceService,
                            AuditLogService auditLogService,
                            ProductReportService reportService,
-                           OffCategoryMappingService categoryMappingService) {
+                           OffCategoryMappingService categoryMappingService,
+                           OffBrandMappingService offBrandMappingService) {
         this.productService = productService;
         this.brandService = brandService;
         this.categoryService = categoryService;
@@ -75,6 +78,7 @@ public class AdminController {
         this.auditLogService = auditLogService;
         this.reportService = reportService;
         this.categoryMappingService = categoryMappingService;
+        this.offBrandMappingService = offBrandMappingService;
     }
 
     /** One overview tile; {@code url} is always built from fixed routes and enum names. */
@@ -115,7 +119,11 @@ public class AdminController {
                 new AdminTile("Offene Meldungen", reportService.countByStatus(ReportStatus.OPEN),
                         "/admin/reports?status=" + ReportStatus.OPEN.name()),
                 new AdminTile("Nicht zugeordnete OFF-Kategorien", categoryMappingService.countUnmapped(),
-                        "/admin/category-mappings?unmappedOnly=true"));
+                        "/admin/category-mappings?unmappedOnly=true"),
+                new AdminTile("Nicht zugeordnete OFF-Marken (ab " + offBrandMappingService.getMinProducts()
+                        + " Produkten)", offBrandMappingService.unmappedCount(),
+                        "/admin/off-brands?filter=" + OffBrandMappingService.Filter.UNMAPPED.name()
+                                + "&minProducts=" + offBrandMappingService.getMinProducts()));
         model.addAttribute("tiles", tiles);
         return "admin";
     }
