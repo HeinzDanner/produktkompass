@@ -27,46 +27,15 @@
                         th:text="${selectedOffCategory + ' (OFF)'}"></option>
             </select>
             <input type="hidden" name="size" th:value="${productPage.size}">
+            <input type="hidden" name="tagView" th:value="${tagUi.active}" data-tag-view-value>
+            <input type="hidden" name="tagQuery" th:value="${tagUi.query}" data-tag-query-value>
             <input th:if="${selectedBrandId != null}" type="hidden" name="brandId" th:value="${selectedBrandId}">
             <input th:if="${selectedLabel != null}" type="hidden" name="label" th:value="${selectedLabel}">
             <input th:if="${selectedNutritionGrade != null}" type="hidden" name="nutritionGrade" th:value="${selectedNutritionGrade}">
             <input th:if="${selectedMadeInGermany != null}" type="hidden" name="madeInGermany" th:value="${selectedMadeInGermany}">
             <input th:if="${includeOpenFoodFactsLabels}" type="hidden" name="includeOpenFoodFactsLabels" value="true">
         </form>
-        <details class="cart-tag-search" open>
-            <summary th:text="${'Tag-Suche · ' + preferred.size() + ' bevorzugt · ' + excluded.size() + ' ausgeschlossen'}">Tag-Suche</summary>
-            <p class="hint">Fehlende Angaben = unbekannt (nicht frei davon).</p>
-            <p data-tag-notice role="status" aria-live="polite"></p>
-            <div class="tag-zone" data-tag-zone="preferred">
-                <h3>↑ Bevorzugt</h3>
-                <div class="tag-zone-chips">
-                    <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'preferred'}">
-                        <div th:replace="~{fragments/search-tag :: chip(${selection})}"></div>
-                    </th:block>
-                </div>
-            </div>
-            <div class="tag-zone" data-tag-zone="neutral">
-                <h3>Verfügbare Tags · Neutral</h3>
-                <label for="cart-tag-query">Tags finden …</label>
-                <input id="cart-tag-query" type="search" list="cart-tag-names" autocomplete="off" placeholder="Tags finden …">
-                <datalist id="cart-tag-names">
-                    <option th:each="selection : ${searchTags}" th:value="${selection.tag.name}" th:label="${selection.tag.source}"></option>
-                </datalist>
-                <div class="tag-zone-chips">
-                    <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'neutral'}">
-                        <div th:replace="~{fragments/search-tag :: chip(${selection})}"></div>
-                    </th:block>
-                </div>
-            </div>
-            <div class="tag-zone" data-tag-zone="excluded">
-                <h3>− Ausgeschlossen</h3>
-                <div class="tag-zone-chips">
-                    <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'excluded'}">
-                        <div th:replace="~{fragments/search-tag :: chip(${selection})}"></div>
-                    </th:block>
-                </div>
-            </div>
-        </details>
+        <details th:replace="~{fragments/search-tag :: zones}"></details>
         <div class="cart-tag-reset">
             <button type="button" class="link-button" data-tags-reset hidden>Alle Tags zurücksetzen</button>
             <a th:href="@{/products}">Suche zurücksetzen</a>
@@ -117,11 +86,11 @@
             </article>
         </div>
         <nav aria-label="Ergebnisseiten" class="actions">
-            <a th:if="${productPage.hasPrevious()}" class="button secondary"
+            <a th:if="${productPage.hasPrevious()}" class="button secondary" th:attr="data-tag-page-link=${!navAuthenticated ? '' : null}"
                th:href="${!navAuthenticated} ? ${guestPreviousUrl} : @{/products(query=${selectedQuery},brandId=${selectedBrandId},categoryId=${selectedCategoryFilter},label=${selectedLabel},nutritionGrade=${selectedNutritionGrade},madeInGermany=${selectedMadeInGermany},tagId=${selectedTagId},includeOpenFoodFactsLabels=${includeOpenFoodFactsLabels},page=${productPage.number - 1},size=${productPage.size})}">Zurück</a>
             <span th:if="${productPage.totalPages > 0}"
                   th:text="${'Seite ' + (productPage.number + 1) + ' von ' + productPage.totalPages}">Seite</span>
-            <a th:if="${productPage.hasNext()}" class="button secondary"
+            <a th:if="${productPage.hasNext()}" class="button secondary" th:attr="data-tag-page-link=${!navAuthenticated ? '' : null}"
                th:href="${!navAuthenticated} ? ${guestNextUrl} : @{/products(query=${selectedQuery},brandId=${selectedBrandId},categoryId=${selectedCategoryFilter},label=${selectedLabel},nutritionGrade=${selectedNutritionGrade},madeInGermany=${selectedMadeInGermany},tagId=${selectedTagId},includeOpenFoodFactsLabels=${includeOpenFoodFactsLabels},page=${productPage.number + 1},size=${productPage.size})}">Weiter</a>
         </nav>
     </section>

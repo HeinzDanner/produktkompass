@@ -25,13 +25,6 @@ public class CartSearchPreferencesRepository {
                 TagState.fromValue(row.getString("tag_state"))), username);
     }
 
-    public boolean ownsPersonalTag(String username, long tagId) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                SELECT COUNT(*) > 0 FROM user_tags t JOIN app_users u ON u.id = t.user_id
-                WHERE u.username = ? AND t.id = ?
-                """, Boolean.class, username, tagId));
-    }
-
     public Optional<Long> lockOwner(String username) {
         return jdbc.queryForList("SELECT id FROM app_users WHERE username = ? FOR UPDATE", Long.class, username)
                 .stream().findFirst();

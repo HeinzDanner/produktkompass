@@ -2,6 +2,7 @@ package de.heinzdanner.produktkompass.openfoodfacts;
 
 import java.util.Map;
 import de.heinzdanner.produktkompass.product.NutritionGrade;
+import de.heinzdanner.produktkompass.product.OpenFoodFactsBrandRepository;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsDataRepository;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabel;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabelRepository;
@@ -28,6 +29,7 @@ class OpenFoodFactsImportBatchServiceTest {
     @Autowired private AppUserRepository users;
     @Autowired private UserTagRepository tags;
     @Autowired private OpenFoodFactsLabelRepository labels;
+    @Autowired private OpenFoodFactsBrandRepository brands;
     @Autowired private jakarta.persistence.EntityManager entityManager;
 
     @Test
@@ -102,6 +104,37 @@ class OpenFoodFactsImportBatchServiceTest {
         entityManager.clear();
         assertThat(dataRepository.findAllByBarcodeIn(List.of("00090902")).getFirst().getCatalogLabels()).isEmpty();
         assertThat(labels.count()).isEqualTo(before + 5);
+    }
+
+    @Test
+    void synchronizesBrandLinksWithoutReplacingOmittedImportFields() {
+        String barcode = "00090903";
+        String productName = "Synthetic brand import";
+        long countBefore = brands.count();
+        var first = OpenFoodFactsRecord.from(Map.of("code", barcode, "product_name", productName,
+                "brands_tags", "XX:fixture-amber,fr:fixture-amber,xx:fixture-teal"));
+        importer.importPage(List.of(first));
+        importer.importPage(List.of(first));
+        assertThat(brands.count()).isEqualTo(countBefore + 2);
+        assertThat(brands.usageForTags(List.of("fixture-amber", "fixture-teal")))
+                .extracting(OpenFoodFactsBrandRepository.Usage::getProducts).containsExactly(1L, 1L);
+
+        importer.importPage(List.of(OpenFoodFactsRecord.from(Map.of("code", barcode, "product_name", productName,
+                "brands", "Fixturé Amber, Fixture Teal"))));
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(brands.usageForTags(List.of("fixture-amber"))).singleElement()
+                .satisfies(usage -> assertThat(usage.getName()).isEqualTo("Fixturé Amber"));
+
+        importer.importPage(List.of(OpenFoodFactsRecord.from(Map.of("code", barcode, "product_name", productName,
+                "brands", "", "brands_tags", "xx:fixture-other"))));
+        assertThat(brands.usageForTags(List.of("fixture-amber", "fixture-teal", "fixture-other")))
+                .extracting(OpenFoodFactsBrandRepository.Usage::getTag).containsExactly("fixture-other");
+
+        importer.importPage(List.of(OpenFoodFactsRecord.from(Map.of("code", barcode, "product_name", productName,
+                "brands_tags", ""))));
+        assertThat(brands.usageForTags(List.of("fixture-other"))).isEmpty();
+        assertThat(brands.count()).isEqualTo(countBefore + 3);
     }
 
     @Test

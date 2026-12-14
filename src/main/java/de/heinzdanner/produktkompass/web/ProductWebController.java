@@ -3,7 +3,8 @@ package de.heinzdanner.produktkompass.web;
 import de.heinzdanner.produktkompass.cart.CartSearchPreferences;
 import de.heinzdanner.produktkompass.cart.CartSearchSpecifications;
 import de.heinzdanner.produktkompass.cart.CartTagCatalog;
-import de.heinzdanner.produktkompass.cart.TagState;
+import de.heinzdanner.produktkompass.cart.TagSearchRequest;
+import de.heinzdanner.produktkompass.cart.TagSearchView;
 import de.heinzdanner.produktkompass.product.BrandService;
 import de.heinzdanner.produktkompass.product.Brand;
 import de.heinzdanner.produktkompass.product.CategoryService;
@@ -25,6 +26,7 @@ import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.MultiValueMap;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -42,7 +44,6 @@ import de.heinzdanner.produktkompass.product.dto.ProductDisplay;
 import de.heinzdanner.produktkompass.product.dto.ProductSummary;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.Set;
 
 @Controller
@@ -97,7 +98,7 @@ public class ProductWebController {
                            @RequestParam(defaultValue = "20") int size,
                            @RequestParam(defaultValue = "") List<String> preferred,
                            @RequestParam(defaultValue = "") List<String> excluded,
-                           @RequestParam Map<String, String> parameters,
+                           @RequestParam MultiValueMap<String, String> parameters,
                            Principal principal,
                            Model model) {
         Long categoryId = null;
@@ -109,8 +110,7 @@ public class ProductWebController {
                 try {
                     categoryId = Long.valueOf(categoryFilter);
                 } catch (NumberFormatException invalidCategory) {
-                    throw new org.springframework.web.server.ResponseStatusException(
-                            org.springframework.http.HttpStatus.BAD_REQUEST, "Ungültige Kategorie.", invalidCategory);
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültige Kategorie.", invalidCategory);
                 }
             }
         }
@@ -119,25 +119,11 @@ public class ProductWebController {
         }
         Page<ProductSummary> results;
         if (principal == null) {
-            if (parameters.keySet().stream().anyMatch(key -> key.startsWith("tag."))) {
-                preferred = new ArrayList<>();
-                excluded = new ArrayList<>();
-                for (var entry : parameters.entrySet()) {
-                    if (!entry.getKey().startsWith("tag.")) continue;
-                    TagState state;
-                    try {
-                        state = TagState.fromValue(entry.getValue());
-                    } catch (IllegalArgumentException exception) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültiger Tag-Zustand.", exception);
-                    }
-                    switch (state) {
-                        case PREFERRED -> preferred.add(entry.getKey().substring(4));
-                        case EXCLUDED -> excluded.add(entry.getKey().substring(4));
-                        case NEUTRAL -> { }
-                    }
-                }
-            }
-            var tags = cartTags.resolve(null, preferred, excluded, true);
+            String view = TagSearchView.validate(parameters.getFirst("tagView"));
+            var selection = TagSearchRequest.from(preferred, excluded, parameters);
+            var tags = cartTags.resolve(null, selection.preferred(), selection.excluded(), selection.neutral(), true);
+            preferred = tags.selection().preferred();
+            excluded = tags.selection().excluded();
             var filter = ProductSearch.matching(
                     query, brandId, categoryId, label, nutritionGrade, madeInGermany, null, null,
                     includeOpenFoodFactsLabels).and(ProductSearch.offCategory(offCategory));
@@ -146,8 +132,11 @@ public class ProductWebController {
             model.addAttribute("searchTags", tags.options());
             model.addAttribute("preferred", tags.selection().preferred());
             model.addAttribute("excluded", tags.selection().excluded());
-            model.addAttribute("guestPreviousUrl", guestPageUrl(parameters, page - 1, tags.selection()));
-            model.addAttribute("guestNextUrl", guestPageUrl(parameters, page + 1, tags.selection()));
+            var carry = catalogViewParameters(parameters, tags.selection());
+            String tagQuery = parameters.getFirst("tagQuery");
+            model.addAttribute("tagUi", TagSearchView.of(view, tagQuery, "/products", carry, tags.options()));
+            model.addAttribute("guestPreviousUrl", guestPageUrl(carry, page - 1, view, tagQuery));
+            model.addAttribute("guestNextUrl", guestPageUrl(carry, page + 1, view, tagQuery));
         } else {
             results = productService.searchPage(query, brandId, categoryId, label, nutritionGrade,
                     madeInGermany, tagId, principal.getName(), includeOpenFoodFactsLabels, page, size, offCategory);
@@ -180,16 +169,26 @@ public class ProductWebController {
         return "products";
     }
 
-    private String guestPageUrl(Map<String, String> parameters, int page,
-                                CartSearchPreferences.Selection tags) {
-        var url = UriComponentsBuilder.fromPath("/products");
-        parameters.forEach((key, value) -> {
-            if (!key.equals("page") && !key.startsWith("tag.") && !key.equals("preferred") && !key.equals("excluded")) {
-                url.queryParam(key, value);
-            }
+    private static List<TagSearchView.Parameter> catalogViewParameters(MultiValueMap<String, String> parameters,
+                                                                      CartSearchPreferences.Selection tags) {
+        Set<String> searchParameters = Set.of("query", "brandId", "categoryId", "label", "nutritionGrade",
+                "madeInGermany", "tagId", "includeOpenFoodFactsLabels", "page", "size");
+        var carry = new ArrayList<TagSearchView.Parameter>();
+        parameters.forEach((key, values) -> {
+            if (searchParameters.contains(key)) values.forEach(value -> carry.add(new TagSearchView.Parameter(key, value)));
         });
-        tags.preferred().forEach(key -> url.queryParam("preferred", key));
-        tags.excluded().forEach(key -> url.queryParam("excluded", key));
+        tags.preferred().forEach(key -> carry.add(new TagSearchView.Parameter("preferred", key)));
+        tags.excluded().forEach(key -> carry.add(new TagSearchView.Parameter("excluded", key)));
+        return carry;
+    }
+
+    private String guestPageUrl(List<TagSearchView.Parameter> parameters, int page, String view, String tagQuery) {
+        var url = UriComponentsBuilder.fromPath("/products");
+        parameters.forEach(param -> {
+            if (!param.name().equals("page")) url.queryParam(param.name(), param.value());
+        });
+        if (!view.equals("labels")) url.queryParam("tagView", view);
+        if (tagQuery != null && !tagQuery.isBlank()) url.queryParam("tagQuery", tagQuery);
         return url.queryParam("page", Math.max(0, page)).build().encode().toUriString();
     }
 

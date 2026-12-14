@@ -4,6 +4,8 @@ import de.heinzdanner.produktkompass.product.OpenFoodFactsData;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsDataRepository;
 import de.heinzdanner.produktkompass.product.Product;
 import de.heinzdanner.produktkompass.product.ProductRepository;
+import de.heinzdanner.produktkompass.product.OpenFoodFactsBrand;
+import de.heinzdanner.produktkompass.product.OpenFoodFactsBrandRepository;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabel;
 import de.heinzdanner.produktkompass.product.OpenFoodFactsLabelRepository;
 import org.springframework.stereotype.Service;
@@ -25,13 +27,16 @@ public class OpenFoodFactsImportBatchService {
     private final OpenFoodFactsDataRepository dataRepository;
     private final ProductRepository productRepository;
     private final OpenFoodFactsLabelRepository labelRepository;
+    private final OpenFoodFactsBrandRepository brandRepository;
 
     public OpenFoodFactsImportBatchService(OpenFoodFactsDataRepository dataRepository,
                                            ProductRepository productRepository,
-                                           OpenFoodFactsLabelRepository labelRepository) {
+                                           OpenFoodFactsLabelRepository labelRepository,
+                                           OpenFoodFactsBrandRepository brandRepository) {
         this.dataRepository = dataRepository;
         this.productRepository = productRepository;
         this.labelRepository = labelRepository;
+        this.brandRepository = brandRepository;
     }
 
     @Transactional
@@ -69,8 +74,35 @@ public class OpenFoodFactsImportBatchService {
             }
         }
         synchronizeLabels(importedData);
+        synchronizeBrands(importedData);
         productRepository.saveAll(newProducts);
         return new ImportCounts(newProducts.size(), updated, skipped);
+    }
+
+    private void synchronizeBrands(List<OpenFoodFactsData> data) {
+        Map<String, OpenFoodFactsBrands.Entry> entries = new LinkedHashMap<>();
+        var productEntries = data.stream().map(row -> OpenFoodFactsBrands.entries(row.getBrands(), row.getBrandTags()))
+                .toList();
+        productEntries.forEach(brandEntries -> brandEntries.forEach(entry -> entries.merge(entry.tag(), entry,
+                (first, next) -> first.fromBrands() ? first : next)));
+        Map<String, OpenFoodFactsBrand> catalog = new HashMap<>();
+        if (!entries.isEmpty()) {
+            brandRepository.findAllByCanonicalTagIn(entries.keySet())
+                    .forEach(brand -> catalog.put(brand.getCanonicalTag(), brand));
+            entries.forEach((tag, entry) -> {
+                var existing = catalog.get(tag);
+                if (existing == null) {
+                    catalog.put(tag, brandRepository.save(new OpenFoodFactsBrand(tag, entry.displayName())));
+                } else if (entry.fromBrands()) {
+                    existing.setDisplayName(entry.displayName());
+                }
+            });
+        }
+        for (int i = 0; i < data.size(); i++) {
+            Set<OpenFoodFactsBrand> brands = new LinkedHashSet<>();
+            productEntries.get(i).forEach(entry -> brands.add(catalog.get(entry.tag())));
+            data.get(i).replaceCatalogBrands(brands);
+        }
     }
 
     private void synchronizeLabels(List<OpenFoodFactsData> data) {

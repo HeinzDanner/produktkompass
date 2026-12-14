@@ -16,6 +16,30 @@ import java.util.Optional;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
 
+    interface TagUsage {
+        Long getTagId();
+        long getProducts();
+    }
+
+    interface BrandOverlap {
+        Long getBrandId();
+        Long getOffBrandId();
+        long getProducts();
+    }
+
+    @Query("SELECT p.brand.id AS tagId, COUNT(p) AS products FROM Product p WHERE p.brand IS NOT NULL GROUP BY p.brand.id")
+    List<TagUsage> brandUsage();
+
+    @Query("SELECT p.company.id AS tagId, COUNT(p) AS products FROM Product p WHERE p.company IS NOT NULL GROUP BY p.company.id")
+    List<TagUsage> companyUsage();
+
+    @Query("""
+            SELECT p.brand.id AS brandId, offBrand.id AS offBrandId, COUNT(p) AS products
+            FROM Product p JOIN p.openFoodFactsData data JOIN data.catalogBrands offBrand
+            WHERE p.brand IS NOT NULL GROUP BY p.brand.id, offBrand.id
+            """)
+    List<BrandOverlap> brandOverlap();
+
     @Override
     @EntityGraph(attributePaths = {"brand", "company", "openFoodFactsData"})
     Page<Product> findAll(Specification<Product> specification, Pageable pageable);

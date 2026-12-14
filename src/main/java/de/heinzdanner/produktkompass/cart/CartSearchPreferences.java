@@ -22,21 +22,28 @@ public class CartSearchPreferences {
 
     @Transactional(readOnly = true)
     public Selection load(String username) {
+        return loadResolved(username).selection();
+    }
+
+    @Transactional(readOnly = true)
+    public CartTagCatalog.Resolved loadResolved(String username) {
         var preferred = new ArrayList<String>();
         var excluded = new ArrayList<String>();
         for (var entry : repository.findByOwner(username)) {
-            String key = entry.key();
-            // Deleted personal tags no longer participate; their IDs are never reassigned.
-            if (key.startsWith("personal:") && !repository.ownsPersonalTag(username,
-                    Long.parseLong(key.substring(9)))) continue;
-            (entry.state() == TagState.PREFERRED ? preferred : excluded).add(key);
+            (entry.state() == TagState.PREFERRED ? preferred : excluded).add(entry.key());
         }
-        return new Selection(preferred, excluded);
+        return catalog.resolveStored(username, preferred, excluded);
     }
 
     @Transactional
     public Selection save(String username, List<String> preferred, List<String> excluded) {
-        var validated = catalog.resolve(username, preferred, excluded, false).selection();
+        return save(username, new TagSearchRequest(preferred, excluded, List.of()));
+    }
+
+    @Transactional
+    public Selection save(String username, TagSearchRequest request) {
+        var validated = catalog.resolve(username, request.preferred(), request.excluded(), request.neutral(), false)
+                .selection();
         long id = repository.lockOwner(username).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Benutzer nicht gefunden."));
         repository.deleteByOwner(id);

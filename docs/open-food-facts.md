@@ -275,6 +275,30 @@ Welche Labels die Tag-Suche als eigene Option anbietet, steuert
 `off_labels.visibility` (V35) mit der Admin-Seite `/admin/off-labels`; siehe
 `docs/katalog-und-redaktion.md`. Der Quellenkatalog der API bleibt vollständig.
 
+### OFF-Markenkatalog für die Tag-Suche
+
+V36 legt `off_brands` und `product_off_brands` an. V37 übernimmt vorhandene
+Marken aus `brand_tags` bzw. `brands`. Import und Migration verwenden dieselbe
+Identität: Sprachpräfix entfernen, kleinschreiben, Akzente vereinheitlichen und
+Leerzeichen bzw. Trennzeichen in Bindestriche umwandeln. Ein passender Name aus
+`brands` hat Vorrang vor der Darstellung aus dem Tag. Fehlen Marken-Tags, liefert
+`brands` auch die Zuordnung. Der Import ersetzt die Produktverknüpfungen anhand
+der aktuellen Markenfelder; fehlende Spalten bleiben unverändert, explizit leere
+Felder werden geleert. Produktzahlen und Tag-Treffer verwenden die
+Zuordnungstabelle statt der Rohfelder.
+
+Gleichnamige redaktionelle Marken decken zusätzlich ihre OFF-Treffer ab. Reine
+OFF-Marken werden in der Standardliste ab `produktkompass.off-labels.min-products`
+Produkten angeboten (Standard 3). „Tags finden“ durchsucht bei einer Eingabe auch
+OFF-Marken und OFF-Labels unter der Schwelle; redaktionelle Sichtbarkeitsregeln
+und der Ausschluss technischer Labels gelten weiterhin. Das funktioniert
+gleichermaßen mit und ohne JavaScript.
+Bereits gewählte OFF-Marken unter der Schwelle bleiben nutzbar,
+solange noch ein Produkt zugeordnet ist. Die redaktionellen Marken- und
+Unternehmenszuordnungen werden nicht geändert.
+
+### Kompakte OFF-Anzeige
+
 Katalog-, Favoriten-, Marken-, Unternehmens- und Ähnlichkeitskarten zeigen
 standardmäßig höchstens drei ausgewählte
 OFF-Labels: Gluten/Laktose, vegan, Bio, vegetarisch und ohne Zuckerzusatz in

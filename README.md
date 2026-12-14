@@ -26,7 +26,7 @@ wird als **unbekannt** angezeigt.
 
 | Bereich | Umgesetzt |
 |---|---|
-| **Katalog** (öffentlich) | Suche mit Filtern, Produktdetails mit Marken- und Unternehmensbezug, Quellen und Prüfdatum, redaktionelle und automatische Alternativen, Meldung fehlerhafter Daten |
+| **Katalog** (öffentlich) | Suche mit Filtern; Gäste können Labels, Marken und Unternehmen wie in der Einkaufsliste bevorzugen oder ausschließen. Produktdetails mit Marken- und Unternehmensbezug, Quellen und Prüfdatum, redaktionelle und automatische Alternativen, Meldung fehlerhafter Daten |
 | **Persönlicher Bereich** | Gemeinsamer Einstieg „Anmelden“ für Login und Registrierung; „Mein Konto“ `/account` (Benutzername in der Übersicht, E-Mail & Sicherheit, Händlerlisten, gespeicherte Sucheinstellungen mit Zurücksetzen); „Meine Sammlungen“ `/collections` mit Favoriten und eigenen Tags; Einkaufsliste, Passwort-Wiederherstellung per E-Mail, Passwort und bestätigte E-Mail-Adresse im Konto ändern |
 | **Redaktion** | Produkte, Marken, Unternehmen, Kategorien und Quellen pflegen; Übersicht mit Kennzahlen, Produktliste mit Lücken- und Zuordnungsfiltern, gruppierter Produkteditor mit OFF-Referenz und „Speichern und nächstes“, Löschschutz für benutzte Stammdaten, Tabellenseiten für OFF-Labels (Sichtbarkeit in der Tag-Suche) und OFF-Kategoriezuordnung, Bearbeitung von Meldungen, Rollen und Audit-Log |
 | **Erweiterungen** (optional) | CSV-Import von Händlerkatalogen mit Händlerlisten-Export; Rezeptideen aus einer selbst betriebenen Mealie-Instanz |

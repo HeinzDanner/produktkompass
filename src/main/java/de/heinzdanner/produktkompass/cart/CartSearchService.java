@@ -34,7 +34,13 @@ public class CartSearchService {
 
     public Results search(String username, String text, Long categoryId, List<String> preferred,
                           List<String> excluded, int page, boolean includeTagOptions) {
-        var tags = catalog.resolve(username, preferred, excluded, includeTagOptions);
+        return search(username, text, categoryId, new TagSearchRequest(preferred, excluded, List.of()), page,
+                includeTagOptions);
+    }
+
+    public Results search(String username, String text, Long categoryId, TagSearchRequest request,
+                          int page, boolean includeTagOptions) {
+        var tags = catalog.resolve(username, request.preferred(), request.excluded(), request.neutral(), includeTagOptions);
         var filter = CartSearchSpecifications.matching(username, text, tags)
                 .and(ProductSearch.matching(null, null, categoryId, null, null, null, null, null));
         var results = products.searchRankedPage(filter, page, 12);

@@ -105,6 +105,20 @@ public class OpenFoodFactsData {
     @BatchSize(size = 100)
     private Set<OpenFoodFactsLabel> catalogLabels = new LinkedHashSet<>();
 
+    @ManyToMany
+    @JoinTable(name = "product_off_brands",
+            joinColumns = @JoinColumn(name = "product_id"),
+            inverseJoinColumns = @JoinColumn(name = "brand_id"))
+    @BatchSize(size = 100)
+    private Set<OpenFoodFactsBrand> catalogBrands = new LinkedHashSet<>();
+
+    public void replaceCatalogBrands(Set<OpenFoodFactsBrand> brands) {
+        if (!catalogBrands.equals(brands)) {
+            catalogBrands.clear();
+            catalogBrands.addAll(brands);
+        }
+    }
+
     public Set<OpenFoodFactsLabel> getCatalogLabels() {
         return catalogLabels;
     }
