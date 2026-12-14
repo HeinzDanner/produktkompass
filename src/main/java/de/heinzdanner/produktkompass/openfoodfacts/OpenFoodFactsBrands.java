@@ -18,7 +18,7 @@ public final class OpenFoodFactsBrands {
     public static String canonicalTag(String value) {
         String text = OpenFoodFactsTags.stripLanguagePrefix(value.toLowerCase(Locale.ROOT));
         String unaccented = ACCENTS.matcher(Normalizer.normalize(text, Normalizer.Form.NFKD)).replaceAll("");
-        return SEPARATORS.matcher(unaccented).replaceAll("-").replaceAll("^-|-$", "");
+        return SEPARATORS.matcher(unaccented).replaceAll("-").replaceAll("(^-|-$)", "");
     }
 
     public static List<Entry> entries(String brands, String brandTags) {

@@ -47,11 +47,11 @@ public record TagSearchView(String active, String query, String path, List<Param
                 matches.map(CartTagCatalog.Tag::key).collect(Collectors.toSet()), limited);
     }
 
-    public List<View> views() {
+    public List<View> viewOptions() {
         return VIEWS;
     }
 
-    public int limit() {
+    public int tagLimit() {
         return LIMIT;
     }
 

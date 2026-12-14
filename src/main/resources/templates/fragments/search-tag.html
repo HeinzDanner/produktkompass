@@ -50,11 +50,11 @@
           aria-label="Ansicht der verfügbaren Tags" data-tag-view-navigation>
         <th:block th:replace="~{fragments/search-tag :: carryParameters}"></th:block>
         <input th:if="${!#strings.isEmpty(tagUi.query)}" type="hidden" name="tagQuery" th:value="${tagUi.query}">
-        <button th:each="view : ${tagUi.views()}" class="link-button" type="submit"
+        <button th:each="view : ${tagUi.viewOptions()}" class="link-button" type="submit"
                 name="tagView" th:value="${view.value}" th:text="${view.name}" data-tag-view-switch
                 th:attr="aria-current=${view.value == tagUi.active ? 'true' : null}">Labels</button>
     </form>
-    <div class="tag-zone" data-tag-zone="neutral" th:attr="data-tag-limit=${tagUi.limit()}">
+    <div class="tag-zone" data-tag-zone="neutral" th:attr="data-tag-limit=${tagUi.tagLimit()}">
         <h3>Verfügbare Tags · Neutral</h3>
         <form method="get" th:action="@{${tagUi.path}}" data-tag-filter-form>
             <th:block th:replace="~{fragments/search-tag :: carryParameters}"></th:block>
@@ -65,7 +65,7 @@
             <button type="submit" class="link-button" data-tag-filter-submit>Tags filtern</button>
         </form>
         <p class="hint" data-tag-limit-hint th:hidden="${!tagUi.limited}"
-           th:text="${'Die ' + tagUi.limit() + ' häufigsten Tags werden angezeigt. Über „Tags finden“ sind alle erreichbar.'}"></p>
+           th:text="${'Die ' + tagUi.tagLimit() + ' häufigsten Tags werden angezeigt. Über „Tags finden“ sind alle erreichbar.'}"></p>
         <div id="cart-tag-options" class="tag-zone-chips">
             <th:block th:each="selection : ${searchTags}" th:if="${selection.state.value() == 'neutral'}">
                 <div th:replace="~{fragments/search-tag :: chip(${selection}, ${!tagUi.visibleNeutral.contains(selection.tag.key)})}"></div>
